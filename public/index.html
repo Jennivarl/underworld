@@ -1240,13 +1240,7 @@
           <div class="set-row"><span class="set-k">Status</span><span class="set-v"><span class="status-pill">
                 LIVE</span></span></div>
         </div>
-        <div class="set-sec">
-          <div class="set-head">Seller Wallet</div>
-          <div class="set-row"><span class="set-k">Address</span><span class="set-v" id="sAddr"
-              style="font-size:11px;font-family:monospace"></span></div>
-          <div class="set-row"><span class="set-k">Balance</span><span class="set-v red" id="sBal"></span></div>
-          <div class="set-row"><span class="set-k">Asset</span><span class="set-v red">USDC Circle</span></div>
-        </div>
+        <div id="sellers-container"></div>
         <div class="set-sec">
           <div class="set-head">Compatible Wallets</div>
           <div class="set-row"><span class="set-k">Supported</span><span class="set-v">Freighter Albedo Hana HOT
@@ -1308,11 +1302,39 @@
     //  Balance 
     async function loadBal() {
       try {
-        const d = await fetch(API + '/api/balance').then(r => r.json());
-        const b = parseFloat(d.balance || 0).toFixed(2);
+        const sellers = await fetch(API + '/api/sellers').then(r => r.json());
+        // Top balance pill = MainNode (seller 1)
+        const main = sellers[0];
+        const b = parseFloat(main.balance || 0).toFixed(2);
         document.getElementById('balAmt').innerHTML = b + ' <span class="fb-unit">USDC</span>';
-        document.getElementById('sBal').textContent = b + ' USDC';
-        document.getElementById('sAddr').textContent = d.address || '';
+
+        // Render both seller cards in Settings
+        const container = document.getElementById('sellers-container');
+        if (container) {
+          container.innerHTML = sellers.map((s, i) => `
+            <div class="set-sec">
+              <div class="set-head" style="display:flex;justify-content:space-between;align-items:center">
+                <span>Seller Wallet ${i + 1} — ${s.name}</span>
+                <span style="font-size:11px;color:rgba(255,255,255,.35)">${s.agents.length} agents</span>
+              </div>
+              <div class="set-row">
+                <span class="set-k">Address</span>
+                <span class="set-v" style="font-size:10px;font-family:monospace">${s.address || '—'}</span>
+              </div>
+              <div class="set-row">
+                <span class="set-k">Balance</span>
+                <span class="set-v red">${parseFloat(s.balance).toFixed(4)} USDC</span>
+              </div>
+              <div class="set-row">
+                <span class="set-k">Agents</span>
+                <span class="set-v" style="font-size:11px">${s.agents.join(' · ')}</span>
+              </div>
+              <div class="set-row">
+                <span class="set-k">Asset</span>
+                <span class="set-v red">USDC Circle (Stellar testnet)</span>
+              </div>
+            </div>`).join('');
+        }
       } catch { document.getElementById('balAmt').innerHTML = 'ERR <span class="fb-unit">USDC</span>'; }
     }
 

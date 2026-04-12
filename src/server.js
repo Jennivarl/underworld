@@ -473,6 +473,38 @@ app.get("/api/balance", async (_req, res) => {
     }
 });
 
+// Both seller wallet balances
+app.get("/api/sellers", async (_req, res) => {
+    const horizon = new Horizon.Server(HORIZON_URL);
+    async function getBalance(address) {
+        if (!address) return "0.00";
+        try {
+            const account = await horizon.loadAccount(address);
+            return account.balances.find(
+                (b) => b.asset_type !== "native" && b.asset_code === "USDC"
+            )?.balance || "0.0000000";
+        } catch { return "0.00"; }
+    }
+    const [bal1, bal2] = await Promise.all([
+        getBalance(SELLER_ADDRESS),
+        getBalance(AGENT2_ADDRESS),
+    ]);
+    res.json([
+        {
+            name: "MainNode",
+            address: SELLER_ADDRESS,
+            balance: bal1,
+            agents: ["deep-research", "market-analysis", "code-review", "data-extraction", "translation", "citation-verifier"],
+        },
+        {
+            name: "SpecialistNode-2",
+            address: AGENT2_ADDRESS,
+            balance: bal2,
+            agents: ["sentiment-analysis", "legal-research", "trend-forecasting"],
+        },
+    ]);
+});
+
 // Transaction history
 app.get("/api/transactions", (_req, res) => res.json(transactions));
 
