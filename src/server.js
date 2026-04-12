@@ -21,7 +21,7 @@ const FACILITATOR_URL =
 const SELLER_ADDRESS = process.env.SELLER_PUBLIC_KEY;
 const HORIZON_URL =
     process.env.HORIZON_URL || "https://horizon-testnet.stellar.org";
-const AGENT2_URL = process.env.AGENT2_URL || "http://localhost:3002";
+const AGENT2_ADDRESS = process.env.AGENT2_PUBLIC_KEY;
 const SELF_URL = process.env.SERVER_URL || `http://localhost:${PORT}`;
 
 // â”€â”€â”€ Agent catalogue (matches Lovable UI exactly) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -103,8 +103,49 @@ const AGENTS = [
         verified: false,
         icon: "ðŸ”",
         status: "online",
+    },    // ── SpecialistNode-2 agents (pay to AGENT2_ADDRESS) ──────────────────────
+    {
+        id: "sentiment-analysis",
+        name: "Sentiment Analysis Agent",
+        price: "0.02",
+        description:
+            "Deep sentiment analysis on any text, product, brand, or topic. Returns polarity scores, emotion breakdown, and market sentiment signals.",
+        tags: ["sentiment", "NLP", "brand"],
+        rating: 4.8,
+        reviews: 943,
+        verified: true,
+        icon: "🎭",
+        status: "online",
+        provider: "SpecialistNode-2",
     },
-];
+    {
+        id: "legal-research",
+        name: "Legal Research Agent",
+        price: "0.10",
+        description:
+            "AI-powered legal research covering case law, statutes, regulations, and compliance guidance across multiple jurisdictions.",
+        tags: ["legal", "compliance", "research"],
+        rating: 4.7,
+        reviews: 412,
+        verified: true,
+        icon: "⚖️",
+        status: "online",
+        provider: "SpecialistNode-2",
+    },
+    {
+        id: "trend-forecasting",
+        name: "Trend Forecasting Agent",
+        price: "0.06",
+        description:
+            "Identifies emerging trends before they peak using cross-domain signal analysis. Returns trend velocity, peaks, and early-adopter windows.",
+        tags: ["trends", "forecasting", "strategy"],
+        rating: 4.6,
+        reviews: 287,
+        verified: true,
+        icon: "📈",
+        status: "online",
+        provider: "SpecialistNode-2",
+    },];
 
 // â”€â”€â”€ Gemini LLM helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function callLLM(systemPrompt, userMessage, retries = 2) {
@@ -261,6 +302,66 @@ const agentHandlers = {
             verdict: "HIGH CREDIBILITY â€” All citations verified against primary sources.",
         };
     },
+    // ── SpecialistNode-2 handlers ─────────────────────────────────────────────
+    "sentiment-analysis": async (query) => {
+        const llm = await callLLM(
+            `You are an expert sentiment and emotion analyst. Return a JSON object with exactly these fields: topic (string), overallSentiment ("positive"/"negative"/"neutral"/"mixed"), polarity (float -1 to 1), magnitude (float 0 to 1), emotions (object with keys joy, anger, fear, sadness, surprise each as floats 0-1), marketSignal ("bullish"/"bearish"/"neutral"), summary (2-sentence string), keyDrivers (array of 3 strings), recommendation (string).`,
+            `Perform deep sentiment analysis on: ${query}`
+        );
+        if (llm) return llm;
+        return {
+            topic: query,
+            overallSentiment: "positive",
+            polarity: 0.72,
+            magnitude: 0.85,
+            emotions: { joy: 0.68, anger: 0.04, fear: 0.08, sadness: 0.05, surprise: 0.15 },
+            marketSignal: "bullish",
+            summary: `Sentiment analysis for "${query}" shows strong positive indicators.`,
+            keyDrivers: ["Growing community engagement", "Positive press coverage", "Strong fundamentals"],
+            recommendation: "Sentiment trends support a positive outlook over the next 30 days.",
+        };
+    },
+
+    "legal-research": async (query) => {
+        const llm = await callLLM(
+            `You are a senior legal research specialist. Return a JSON object with exactly these fields: topic (string), jurisdiction (string), summary (2-3 sentence overview string), keyLaws (array of 3 strings — real statute or case law names with descriptions), riskLevel ("low"/"medium"/"high"), complianceNotes (string), disclaimer (string), lastUpdated (string like "Q1 2025").`,
+            `Provide comprehensive legal research on: ${query}`
+        );
+        if (llm) return llm;
+        return {
+            topic: query,
+            jurisdiction: "Multi-jurisdictional",
+            summary: `Legal research for "${query}" compiled from relevant statutes, regulations, and case law.`,
+            keyLaws: [
+                "Relevant statutory framework applies — consult primary sources",
+                "Regulatory guidance is evolving in this area",
+                "Precedent case law provides directional guidance",
+            ],
+            riskLevel: "medium",
+            complianceNotes: "Consult a qualified attorney before acting on this research.",
+            disclaimer: "This is AI-generated research, not legal advice.",
+            lastUpdated: "Q1 2025",
+        };
+    },
+
+    "trend-forecasting": async (query) => {
+        const llm = await callLLM(
+            `You are a trend forecasting specialist. Return a JSON object with exactly these fields: topic (string), trendPhase ("emerging"/"growing"/"peak"/"declining"), velocity (string like "Fast" or "Moderate"), peakWindow (string like "6-12 months"), earlyAdopters (array of 3 sector strings), signals (array of 3 cross-domain signal strings), riskFactors (array of 2 strings), recommendation (string), confidence (float 0-1).`,
+            `Forecast trend trajectory for: ${query}`
+        );
+        if (llm) return llm;
+        return {
+            topic: query,
+            trendPhase: "growing",
+            velocity: "Fast",
+            peakWindow: "6-12 months",
+            earlyAdopters: ["Tech startups", "Financial institutions", "Developer communities"],
+            signals: ["Increasing search volume", "Rising VC investment", "Growing developer activity"],
+            riskFactors: ["Regulatory uncertainty", "Market saturation risk"],
+            recommendation: "Position early — trend shows strong momentum with a clear adoption curve.",
+            confidence: 0.83,
+        };
+    },
 };
 
 // â”€â”€â”€ In-memory transaction log â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -293,14 +394,18 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 app.use(express.static(join(__dirname, "../public")));
 
 // â”€â”€â”€ x402 paywall config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Agent2 (SpecialistNode-2) agents route payments to a separate Stellar wallet
+const AGENT2_IDS = new Set(["sentiment-analysis", "legal-research", "trend-forecasting"]);
+
 const protectedRoutes = {};
 for (const agent of AGENTS) {
+    const payTo = AGENT2_IDS.has(agent.id) ? AGENT2_ADDRESS : SELLER_ADDRESS;
     protectedRoutes[`GET /protected/${agent.id}`] = {
         accepts: {
             scheme: "exact",
             price: `$${agent.price}`,
             network: NETWORK,
-            payTo: SELLER_ADDRESS,
+            payTo,
         },
     };
 }
@@ -336,22 +441,11 @@ for (const agent of AGENTS) {
     });
 }
 
-// â”€â”€â”€ REST API for Lovable UI â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── REST API ──────────────────────────────────────────────────────────────────
 
-// Agent2 agent IDs — requests for these get proxied to port 3002
-const AGENT2_IDS = new Set(["sentiment-analysis", "legal-research", "trend-forecasting"]);
+// List all 9 agents (agent2 agents are now merged into this server)
+app.get("/api/agents", (_req, res) => res.json(AGENTS));
 
-// List all agents — merge this node's agents with agent2's catalogue
-app.get("/api/agents", async (_req, res) => {
-    let agent2Agents = [];
-    try {
-        const r = await fetch(`${AGENT2_URL}/api/agents`);
-        if (r.ok) agent2Agents = await r.json();
-    } catch {
-        // agent2 offline — serve main node agents only
-    }
-    res.json([...AGENTS, ...agent2Agents]);
-});
 
 // Seller wallet balance
 app.get("/api/balance", async (_req, res) => {
@@ -404,17 +498,13 @@ app.post("/api/request/:agentId", async (req, res) => {
         req.query.q ||
         `Demo query for ${agentId}`;
 
-    // Route to agent2 if it owns this agent, otherwise use this server
-    const isAgent2 = AGENT2_IDS.has(agentId);
-    const targetUrl = isAgent2 ? AGENT2_URL : SELF_URL;
-
-    if (!isAgent2 && !AGENTS.find((a) => a.id === agentId)) {
+    if (!AGENTS.find((a) => a.id === agentId)) {
         return res.status(404).json({ error: `Agent "${agentId}" not found.` });
     }
 
     try {
         const { buyFromAgent } = await import("./client.js");
-        const result = await buyFromAgent(agentId, query, targetUrl);
+        const result = await buyFromAgent(agentId, query, SELF_URL);
         res.json(result);
     } catch (err) {
         console.error(`[Server] /api/request/${agentId} error:`, err.message);
