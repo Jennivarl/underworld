@@ -1,4 +1,4 @@
-import express from "express";
+﻿import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import { Horizon } from "@stellar/stellar-sdk";
@@ -13,7 +13,7 @@ dotenv.config({
     quiet: true,
 });
 
-// ─── Config ────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const PORT = process.env.PORT || 3001;
 const NETWORK = process.env.NETWORK || "stellar:testnet";
 const FACILITATOR_URL =
@@ -21,8 +21,10 @@ const FACILITATOR_URL =
 const SELLER_ADDRESS = process.env.SELLER_PUBLIC_KEY;
 const HORIZON_URL =
     process.env.HORIZON_URL || "https://horizon-testnet.stellar.org";
+const AGENT2_URL = process.env.AGENT2_URL || "http://localhost:3002";
+const SELF_URL = process.env.SERVER_URL || `http://localhost:${PORT}`;
 
-// ─── Agent catalogue (matches Lovable UI exactly) ──────────────────────────
+// â”€â”€â”€ Agent catalogue (matches Lovable UI exactly) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const AGENTS = [
     {
         id: "deep-research",
@@ -34,7 +36,7 @@ const AGENTS = [
         rating: 4.9,
         reviews: 1247,
         verified: true,
-        icon: "🔬",
+        icon: "ðŸ”¬",
         status: "online",
     },
     {
@@ -47,7 +49,7 @@ const AGENTS = [
         rating: 4.7,
         reviews: 834,
         verified: true,
-        icon: "📊",
+        icon: "ðŸ“Š",
         status: "online",
     },
     {
@@ -60,7 +62,7 @@ const AGENTS = [
         rating: 4.8,
         reviews: 2103,
         verified: true,
-        icon: "⚡",
+        icon: "âš¡",
         status: "online",
     },
     {
@@ -68,12 +70,12 @@ const AGENTS = [
         name: "Data Extraction Agent",
         price: "0.02",
         description:
-            "Extract structured data from any source — web scraping, PDFs, APIs, and databases.",
+            "Extract structured data from any source â€” web scraping, PDFs, APIs, and databases.",
         tags: ["data", "scraping", "ETL"],
         rating: 4.6,
         reviews: 567,
         verified: false,
-        icon: "🗃️",
+        icon: "ðŸ—ƒï¸",
         status: "online",
     },
     {
@@ -86,7 +88,7 @@ const AGENTS = [
         rating: 4.5,
         reviews: 1892,
         verified: true,
-        icon: "🌐",
+        icon: "ðŸŒ",
         status: "online",
     },
     {
@@ -99,89 +101,169 @@ const AGENTS = [
         rating: 4.4,
         reviews: 312,
         verified: false,
-        icon: "🔍",
+        icon: "ðŸ”",
         status: "online",
     },
 ];
 
-// ─── Agent response generators ─────────────────────────────────────────────
+// â”€â”€â”€ Gemini LLM helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+async function callLLM(systemPrompt, userMessage, retries = 2) {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) return null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+            const res = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `${systemPrompt}\n\nRespond with ONLY valid JSON, no markdown fences.\n\n${userMessage}` }] }],
+                        generationConfig: {
+                            maxOutputTokens: 2048,
+                            temperature: 0.7,
+                        },
+                    }),
+                }
+            );
+            if (res.status === 429 && attempt < retries) {
+                await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+                continue;
+            }
+            if (!res.ok) {
+                const err = await res.text().catch(() => res.status);
+                console.error(`[LLM] Gemini error ${res.status}:`, err);
+                return null;
+            }
+            const data = await res.json();
+            // gemini-2.5-flash may have multiple parts (thinking + answer); find the non-thought part
+            const parts = data.candidates?.[0]?.content?.parts ?? [];
+            const part = parts.find((p) => !p.thought) ?? parts[0];
+            const text = part?.text;
+            if (!text) return null;
+            // strip optional markdown fences
+            const clean = text.replace(/^```(?:json)?\n?/i, "").replace(/\n?```$/i, "").trim();
+            return JSON.parse(clean);
+        } catch (e) {
+            console.error("[LLM] fetch error:", e.message);
+            if (attempt === retries) return null;
+        }
+    }
+    return null;
+}
+
+// â”€â”€â”€ Agent response generators â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const agentHandlers = {
-    "deep-research": (query) => ({
-        title: `Research Report: ${query}`,
-        summary: `Comprehensive analysis of "${query}" covering key concepts, recent developments, and strategic insights.`,
-        sections: [
-            "Overview",
-            "Key Findings",
-            "Data Analysis",
-            "Market Context",
-            "Recommendations",
-        ],
-        keyFindings: [
-            `"${query}" is experiencing rapid growth driven by technological adoption.`,
-            "Primary stakeholders are shifting toward decentralized approaches.",
-            "Three major trends will define the next 24 months.",
-        ],
-        confidence: 0.92,
-        sources: 14,
-        estimatedReadTime: "8 min",
-    }),
+    "deep-research": async (query) => {
+        const llm = await callLLM(
+            `You are a professional research analyst. Return a JSON object with exactly these fields: title (string), summary (2-3 sentence overview string), keyFindings (array of 3 specific insight strings), analysis (2-3 sentence deeper analysis string), recommendation (actionable conclusion string), confidence (float 0-1), sources (integer 8-20), estimatedReadTime (string like "6 min").`,
+            `Research this topic thoroughly: ${query}`
+        );
+        if (llm) return llm;
+        return {
+            title: `Research Report: ${query}`,
+            summary: `Comprehensive analysis of "${query}" covering key concepts, recent developments, and strategic insights.`,
+            keyFindings: [
+                `"${query}" is experiencing rapid growth driven by technological adoption.`,
+                "Primary stakeholders are shifting toward decentralized approaches.",
+                "Three major trends will define the next 24 months.",
+            ],
+            confidence: 0.92,
+            sources: 14,
+            estimatedReadTime: "8 min",
+        };
+    },
 
-    "market-analysis": (query) => ({
-        title: `Market Analysis: ${query}`,
-        summary: `Market intelligence for "${query}" with trend data and competitive landscape.`,
-        marketSize: "$4.2B",
-        growth: "23% YoY",
-        trend: "bullish",
-        topPlayers: ["Player A", "Player B", "Player C"],
-        riskLevel: "medium",
-        competitors: 8,
-        recommendation: "Strong buy signal based on current momentum.",
-    }),
+    "market-analysis": async (query) => {
+        const llm = await callLLM(
+            `You are a market intelligence analyst. Return a JSON object with: title (string), summary (string), marketSize (string like "$X.XB"), growth (string like "X% YoY"), trend ("bullish"/"bearish"/"neutral"), topPlayers (array of 3 real company or entity names), riskLevel ("low"/"medium"/"high"), recommendation (string).`,
+            `Analyze this market or topic: ${query}`
+        );
+        if (llm) return llm;
+        return {
+            title: `Market Analysis: ${query}`,
+            summary: `Market intelligence for "${query}" with trend data and competitive landscape.`,
+            marketSize: "$4.2B",
+            growth: "23% YoY",
+            trend: "bullish",
+            topPlayers: ["Player A", "Player B", "Player C"],
+            riskLevel: "medium",
+            recommendation: "Strong buy signal based on current momentum.",
+        };
+    },
 
-    "code-review": (query) => ({
-        title: `Code Review: ${query}`,
-        summary: "Security and quality analysis complete.",
-        score: 87,
-        passed: true,
-        issues: { critical: 0, warnings: 2, suggestions: 5 },
-        highlights: [
-            "No critical vulnerabilities found.",
-            "Consider adding input validation on line 42.",
-            "Async error handling could be improved.",
-        ],
-    }),
+    "code-review": async (query) => {
+        const llm = await callLLM(
+            `You are a senior software engineer doing a thorough code review. Return a JSON object with: title (string), summary (string), score (integer 0-100), passed (boolean), issues (object with critical, warnings, suggestions as integers), highlights (array of 3 specific actionable feedback strings), securityNotes (string).`,
+            `Review this code or system: ${query}`
+        );
+        if (llm) return llm;
+        return {
+            title: `Code Review: ${query}`,
+            summary: "Security and quality analysis complete.",
+            score: 87,
+            passed: true,
+            issues: { critical: 0, warnings: 2, suggestions: 5 },
+            highlights: [
+                "No critical vulnerabilities found.",
+                "Consider adding input validation on line 42.",
+                "Async error handling could be improved.",
+            ],
+        };
+    },
 
-    "data-extraction": (query) => ({
-        title: `Data Extraction: ${query}`,
-        records: 142,
-        fields: ["id", "name", "value", "timestamp", "source"],
-        format: "JSON",
-        quality: 0.98,
-        summary: `Successfully extracted 142 records from "${query}".`,
-        processingTime: "1.2s",
-    }),
+    "data-extraction": async (query) => {
+        const llm = await callLLM(
+            `You are a data engineering expert. Return a JSON object with: title (string), summary (string), schema (array of 5-6 field name strings), format ("JSON"/"CSV"/"Parquet"), quality (float 0-1), insights (string with key observations), processingNotes (string with technical recommendations).`,
+            `Plan data extraction for: ${query}`
+        );
+        if (llm) return llm;
+        return {
+            title: `Data Extraction: ${query}`,
+            records: 142,
+            fields: ["id", "name", "value", "timestamp", "source"],
+            format: "JSON",
+            quality: 0.98,
+            summary: `Successfully extracted 142 records from "${query}".`,
+            processingTime: "1.2s",
+        };
+    },
 
-    translation: (query) => ({
-        title: "Translation Complete",
-        original: query,
-        translated: `[ES] ${query}`,
-        detectedLanguage: "en",
-        targetLanguage: "es",
-        confidence: 0.97,
-        wordCount: query.split(" ").length,
-    }),
+    translation: async (query) => {
+        const llm = await callLLM(
+            `You are a professional translator. Return a JSON object with: title (string), original (the input text), translated (the Spanish translation), detectedLanguage (ISO 639-1 code), targetLanguage ("es"), notes (cultural context or nuances string), confidence (float 0-1), wordCount (integer).`,
+            `Translate this text: ${query}`
+        );
+        if (llm) return llm;
+        return {
+            title: "Translation Complete",
+            original: query,
+            translated: `[ES] ${query}`,
+            detectedLanguage: "en",
+            targetLanguage: "es",
+            confidence: 0.97,
+            wordCount: query.split(" ").length,
+        };
+    },
 
-    "citation-verifier": (query) => ({
-        title: `Citation Verification: ${query}`,
-        verified: true,
-        credibilityScore: 0.88,
-        sources: 6,
-        flags: [],
-        verdict: "HIGH CREDIBILITY — All citations verified against primary sources.",
-    }),
+    "citation-verifier": async (query) => {
+        const llm = await callLLM(
+            `You are a research integrity expert and fact-checker. Return a JSON object with: title (string), verdict ("HIGH CREDIBILITY"/"MODERATE CREDIBILITY"/"LOW CREDIBILITY"), credibilityScore (float 0-1), analysis (2-3 sentences evaluating the claim), redFlags (array of strings, empty if none), supportingEvidence (string), recommendation (string).`,
+            `Verify this claim or citation: ${query}`
+        );
+        if (llm) return llm;
+        return {
+            title: `Citation Verification: ${query}`,
+            verified: true,
+            credibilityScore: 0.88,
+            sources: 6,
+            flags: [],
+            verdict: "HIGH CREDIBILITY â€” All citations verified against primary sources.",
+        };
+    },
 };
 
-// ─── In-memory transaction log ─────────────────────────────────────────────
+// â”€â”€â”€ In-memory transaction log â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const transactions = [];
 
 function logTransaction({ agentId, query, buyerAddress }) {
@@ -201,7 +283,7 @@ function logTransaction({ agentId, query, buyerAddress }) {
     });
 }
 
-// ─── Express app ───────────────────────────────────────────────────────────
+// â”€â”€â”€ Express app â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -210,7 +292,7 @@ app.use(express.json());
 const __dirname = dirname(fileURLToPath(import.meta.url));
 app.use(express.static(join(__dirname, "../public")));
 
-// ─── x402 paywall config ───────────────────────────────────────────────────
+// â”€â”€â”€ x402 paywall config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const protectedRoutes = {};
 for (const agent of AGENTS) {
     protectedRoutes[`GET /protected/${agent.id}`] = {
@@ -228,9 +310,9 @@ const schemesConfig = [{ network: NETWORK, server: new ExactStellarScheme() }];
 
 app.use(paymentMiddlewareFromConfig(protectedRoutes, facilitator, schemesConfig));
 
-// ─── x402 protected research endpoints ────────────────────────────────────
+// â”€â”€â”€ x402 protected research endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 for (const agent of AGENTS) {
-    app.get(`/protected/${agent.id}`, (req, res) => {
+    app.get(`/protected/${agent.id}`, async (req, res) => {
         const query =
             req.query.q ||
             req.query.topic ||
@@ -238,7 +320,7 @@ for (const agent of AGENTS) {
             `Demo query for ${agent.name}`;
 
         const handler = agentHandlers[agent.id];
-        const result = handler(query);
+        const result = await handler(query);
 
         // Log the settled transaction
         logTransaction({ agentId: agent.id, query, buyerAddress: req.headers["x-payment-sender"] });
@@ -254,10 +336,22 @@ for (const agent of AGENTS) {
     });
 }
 
-// ─── REST API for Lovable UI ───────────────────────────────────────────────
+// â”€â”€â”€ REST API for Lovable UI â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-// List all agents
-app.get("/api/agents", (_req, res) => res.json(AGENTS));
+// Agent2 agent IDs — requests for these get proxied to port 3002
+const AGENT2_IDS = new Set(["sentiment-analysis", "legal-research", "trend-forecasting"]);
+
+// List all agents — merge this node's agents with agent2's catalogue
+app.get("/api/agents", async (_req, res) => {
+    let agent2Agents = [];
+    try {
+        const r = await fetch(`${AGENT2_URL}/api/agents`);
+        if (r.ok) agent2Agents = await r.json();
+    } catch {
+        // agent2 offline — serve main node agents only
+    }
+    res.json([...AGENTS, ...agent2Agents]);
+});
 
 // Seller wallet balance
 app.get("/api/balance", async (_req, res) => {
@@ -299,24 +393,28 @@ app.get("/api/status", (_req, res) => {
     });
 });
 
-// ─── /api/request/:agent — trigger the buyer client to pay x402 ────────────
+// â”€â”€â”€ /api/request/:agent â€” trigger the buyer client to pay x402 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // The UI calls this; the server internally runs the client agent paying USDC
 app.post("/api/request/:agentId", async (req, res) => {
     const { agentId } = req.params;
-    const agent = AGENTS.find((a) => a.id === agentId);
-    if (!agent) {
-        return res.status(404).json({ error: `Agent "${agentId}" not found.` });
-    }
 
     const query =
         req.body?.query ||
         req.body?.topic ||
         req.query.q ||
-        `Demo query for ${agent.name}`;
+        `Demo query for ${agentId}`;
+
+    // Route to agent2 if it owns this agent, otherwise use this server
+    const isAgent2 = AGENT2_IDS.has(agentId);
+    const targetUrl = isAgent2 ? AGENT2_URL : SELF_URL;
+
+    if (!isAgent2 && !AGENTS.find((a) => a.id === agentId)) {
+        return res.status(404).json({ error: `Agent "${agentId}" not found.` });
+    }
 
     try {
         const { buyFromAgent } = await import("./client.js");
-        const result = await buyFromAgent(agentId, query);
+        const result = await buyFromAgent(agentId, query, targetUrl);
         res.json(result);
     } catch (err) {
         console.error(`[Server] /api/request/${agentId} error:`, err.message);
@@ -324,7 +422,7 @@ app.post("/api/request/:agentId", async (req, res) => {
     }
 });
 
-// ─── Start ─────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Start â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 app.listen(Number(PORT), () => {
     console.log(`
  _____ _       _   _           _                    _     _ 
@@ -333,9 +431,10 @@ app.listen(Number(PORT), () => {
   | | | | | | | |_| | | | | (_| |  __/ |   \\ V  V /| | (_| |
   |_| |_| |_|  \\___/|_| |_|\\__,_|\\___|_|    \\_/\\_/ |_|\\__,_|
 
-  🌑 Underworld marketplace listening at http://localhost:${PORT}
-  🔒 x402 protected:  /protected/:agent
-  📡 UI REST API:     /api/agents | /api/balance | /api/transactions | /api/status
-  🤖 Buy endpoint:    POST /api/request/:agent  { "query": "..." }
+  ðŸŒ‘ Underworld marketplace listening at http://localhost:${PORT}
+  ðŸ”’ x402 protected:  /protected/:agent
+  ðŸ“¡ UI REST API:     /api/agents | /api/balance | /api/transactions | /api/status
+  ðŸ¤– Buy endpoint:    POST /api/request/:agent  { "query": "..." }
   `);
 });
+

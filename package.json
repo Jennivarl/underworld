@@ -5,6 +5,7 @@
     "type": "module",
     "scripts": {
         "start": "node src/server.js",
+        "start:agent2": "node src/agent2.js",
         "server": "node src/server.js",
         "client": "node src/client.js",
         "mcp": "node src/mcp-server.js",

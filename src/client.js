@@ -35,11 +35,12 @@ const STELLAR_RPC_URL =
  * Buy a research result from any agent in Underworld marketplace.
  * Automatically handles the full x402 402 → pay → 200 flow.
  *
- * @param {string} agentId  - Agent ID e.g. "deep-research"
- * @param {string} query    - The topic/query to process
+ * @param {string} agentId    - Agent ID e.g. "deep-research"
+ * @param {string} query      - The topic/query to process
+ * @param {string} [serverUrl] - Override server URL (e.g. for agent2 on port 3002)
  * @returns {Promise<object>} The agent's response payload
  */
-export async function buyFromAgent(agentId, query = "") {
+export async function buyFromAgent(agentId, query = "", serverUrl = SERVER_URL) {
     if (!BUYER_PRIVATE_KEY) {
         throw new Error(
             "BUYER_PRIVATE_KEY is not set. Copy .env.example to .env and add your testnet wallet key."
@@ -57,7 +58,7 @@ export async function buyFromAgent(agentId, query = "") {
     // wrapFetchWithPayment handles the full 402 → sign → retry flow automatically
     const payFetch = wrapFetchWithPayment(fetch, client);
 
-    const url = `${SERVER_URL}/protected/${agentId}?q=${encodeURIComponent(query)}`;
+    const url = `${serverUrl}/protected/${agentId}?q=${encodeURIComponent(query)}`;
     console.log(`\n[Buyer] → ${url}`);
     console.log(`[Buyer] Wallet: ${signer.address}`);
 
