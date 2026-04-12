@@ -1,0 +1,24 @@
+{
+    "name": "underworld",
+    "version": "1.0.0",
+    "description": "AI agent research marketplace powered by x402 payments on Stellar",
+    "type": "module",
+    "scripts": {
+        "start": "node src/server.js",
+        "server": "node src/server.js",
+        "client": "node src/client.js",
+        "mcp": "node src/mcp-server.js",
+        "demo": "node src/client.js deep-research \"AI in healthcare\""
+    },
+    "dependencies": {
+        "@modelcontextprotocol/sdk": "^1.6.0",
+        "@stellar/stellar-sdk": "^13.0.0",
+        "@x402/core": "latest",
+        "@x402/express": "latest",
+        "@x402/fetch": "latest",
+        "@x402/stellar": "latest",
+        "cors": "^2.8.5",
+        "dotenv": "^16.4.5",
+        "express": "^4.21.0"
+    }
+}

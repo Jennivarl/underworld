@@ -1,0 +1,529 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>UNDERWORLD - AI Research Marketplace</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#000;color:#fff;overflow:hidden;height:100vh}
+
+/*  Background layers  */
+.nebula-bg{position:fixed;inset:0;z-index:0;background:url('nebula.jpg') center/cover no-repeat;opacity:.18}
+#particles-canvas{position:fixed;inset:0;pointer-events:none;opacity:.4;z-index:1}
+
+/*  Layout  */
+.app{display:flex;height:100vh;position:relative;z-index:10}
+
+/*  Floating Balance  */
+.float-bal{position:fixed;top:24px;right:24px;z-index:50;backdrop-filter:blur(40px);background:linear-gradient(to right,rgba(220,20,60,.2),rgba(139,0,0,.2));border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:12px 16px;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:fadeDown .6s ease-out}
+.float-bal-inner{display:flex;align-items:center;gap:12px}
+.fb-icon{position:relative}
+.fb-pulse{position:absolute;top:-4px;right:-4px;width:8px;height:8px;background:#dc143c;border-radius:50%;animation:pulse 2s infinite}
+.fb-label{font-size:12px;color:rgba(255,255,255,.6)}
+.fb-amount{font-size:20px;font-weight:700}
+.fb-unit{font-size:14px;color:rgba(255,255,255,.7)}
+
+/*  Sidebar  */
+.sidebar{width:256px;height:100vh;background:rgba(0,0,0,.98);backdrop-filter:blur(40px);border-right:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;flex-shrink:0}
+.logo-sec{padding:24px;border-bottom:1px solid rgba(255,255,255,.1)}
+.logo-title{font-family:'Courier New',monospace;font-size:30px;font-weight:900;letter-spacing:.15em;background:linear-gradient(to bottom,#dc143c,#8b0000,#4a0000,#8b0000,#dc143c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 8px rgba(220,20,60,.5))}
+.logo-sub{font-family:'Courier New',monospace;font-size:10px;color:#6b5d4f;margin-top:8px;letter-spacing:.2em;text-transform:uppercase}
+.nav-sec{flex:1;padding:16px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;margin-bottom:8px;color:rgba(255,255,255,.6);cursor:pointer;transition:all .3s;border:1px solid transparent;background:none;width:100%;text-align:left;font-size:14px;font-family:inherit}
+.nav-item:hover{color:#fff;background:rgba(255,255,255,.05)}
+.nav-item.active{background:linear-gradient(to right,rgba(220,20,60,.2),rgba(139,0,0,.2));color:#fff;border:1px solid rgba(220,20,60,.3)}
+.nav-icon{width:20px;height:20px;flex-shrink:0}
+.nav-dot{margin-left:auto;width:8px;height:8px;background:#dc143c;border-radius:50%;animation:pulse 2s infinite}
+.ai-sec{padding:16px;border-top:1px solid rgba(255,255,255,.1)}
+.ai-box{display:flex;align-items:center;gap:12px;padding:8px 12px;background:rgba(220,20,60,.1);border:1px solid rgba(220,20,60,.3);border-radius:8px;width:fit-content}
+.ai-dot{width:8px;height:8px;background:#dc143c;border-radius:50%;flex-shrink:0;animation:pulse 1.5s infinite}
+.ai-txt{font-size:12px;color:rgba(255,255,255,.7);white-space:nowrap}
+
+/* ── Main ── */
+.main{flex:1;overflow-y:auto;padding:32px}
+.tab{display:none}.tab.active{display:block}
+.pg-title{font-size:24px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.pg-sub{font-size:14px;color:#6b5d4f;margin-bottom:32px}
+
+/* ── Space Hero ── */
+.space-hero{width:100%;height:192px;border-radius:16px;overflow:hidden;margin-bottom:16px;position:relative}
+.space-hero img{width:100%;height:100%;object-fit:cover}
+.space-hero::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,transparent 60%,rgba(0,0,0,.4))}
+
+/* ── Service grid ── */
+.svc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px}
+.svc-card{backdrop-filter:blur(40px);background:linear-gradient(to bottom right,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px;transition:all .3s;cursor:pointer;position:relative;overflow:hidden}
+.svc-card::before{content:'';position:absolute;inset:0;background:linear-gradient(to bottom right,rgba(220,20,60,0),rgba(139,0,0,0));border-radius:16px;transition:all .5s}
+.svc-card:hover{transform:translateY(-4px) scale(1.02);border-color:rgba(255,255,255,.2)}
+.svc-card:hover::before{background:linear-gradient(to bottom right,rgba(220,20,60,.1),rgba(139,0,0,.1))}
+.card-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;position:relative;z-index:1}
+.card-ico{padding:12px;background:linear-gradient(to bottom right,rgba(220,20,60,.2),rgba(139,0,0,.2));border:1px solid rgba(255,255,255,.2);border-radius:12px;font-size:24px;line-height:1}
+.card-rate{display:flex;align-items:center;gap:4px;padding:4px 12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:20px;font-size:12px}
+.card-cat{display:inline-block;padding:4px 12px;background:rgba(220,20,60,.2);border:1px solid rgba(220,20,60,.3);border-radius:20px;font-size:12px;color:#dc143c;margin-bottom:12px;position:relative;z-index:1}
+.card-title{font-size:18px;font-weight:600;margin-bottom:8px;position:relative;z-index:1}
+.card-desc{font-size:14px;color:rgba(255,255,255,.6);margin-bottom:24px;position:relative;z-index:1}
+.card-foot{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.card-price{font-size:24px;font-weight:700}
+.card-curr{font-size:14px;color:rgba(255,255,255,.7)}
+.card-plabel{font-size:12px;color:rgba(255,255,255,.5)}
+.req-btn{padding:10px 24px;background:linear-gradient(to right,#a01020,#6b0000);color:#fff;border:none;border-radius:12px;font-weight:500;cursor:pointer;transition:all .3s;box-shadow:0 4px 12px rgba(139,0,0,.2);font-size:14px}
+.req-btn:hover{transform:scale(1.05);box-shadow:0 6px 16px rgba(139,0,0,.4)}
+
+/* ── Activity ── */
+.act-item{backdrop-filter:blur(40px);background:linear-gradient(to right,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:20px;margin-bottom:12px;transition:all .3s}
+.act-item:hover{border-color:rgba(255,255,255,.2)}
+.act-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.act-agents{flex:1;display:flex;align-items:center;gap:12px;min-width:0}
+.badge{padding:4px 12px;border-radius:8px;font-size:13px;color:rgba(255,255,255,.9);white-space:nowrap}
+.badge-from{background:rgba(220,20,60,.2);border:1px solid rgba(220,20,60,.3)}
+.badge-to{background:rgba(139,0,0,.2);border:1px solid rgba(139,0,0,.3)}
+.act-svc{font-size:14px;color:rgba(255,255,255,.6)}
+.act-amt{text-align:right}
+.amt-val{font-weight:700}
+.amt-time{font-size:12px;color:rgba(255,255,255,.5)}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:32px}
+.stat-card{backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px}
+.stat-card.a{background:linear-gradient(to bottom right,rgba(220,20,60,.1),rgba(139,0,0,.1))}
+.stat-card.b{background:linear-gradient(to bottom right,rgba(107,93,79,.1),rgba(74,95,78,.1))}
+.stat-card.c{background:linear-gradient(to bottom right,rgba(0,245,160,.1),rgba(220,20,60,.1))}
+.stat-label{font-size:14px;color:rgba(255,255,255,.6);margin-bottom:4px}
+.stat-value{font-size:28px;font-weight:700}
+
+/* ── History ── */
+.tx-card{backdrop-filter:blur(40px);background:linear-gradient(to right,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:20px;margin-bottom:12px;transition:all .3s}
+.tx-card:hover{border-color:rgba(255,255,255,.2)}
+.tx-inner{display:flex;align-items:center;justify-content:space-between}
+.tx-left{flex:1}
+.tx-name{font-size:16px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.tx-meta{display:flex;align-items:center;gap:16px;font-size:13px;color:rgba(255,255,255,.5)}
+.tx-hash{font-family:monospace}
+.status-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;background:rgba(0,245,160,.12);border:1px solid rgba(0,245,160,.3);color:#00f5a0}
+.tx-right{text-align:right}
+.tx-amt{font-size:22px;font-weight:700}
+.tx-net{font-size:11px;color:rgba(255,255,255,.5)}
+
+/* ── Settings ── */
+.set-sec{background:linear-gradient(to bottom right,rgba(255,255,255,.04),rgba(255,255,255,.01));border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:24px;margin-bottom:18px;backdrop-filter:blur(20px)}
+.set-head{font-size:11px;letter-spacing:3px;color:#dc143c;text-transform:uppercase;margin-bottom:18px}
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.set-row:last-child{border-bottom:none}
+.set-k{font-size:12px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:1px}
+.set-v{font-size:13px;color:rgba(255,255,255,.7);text-align:right;word-break:break-all;max-width:420px}
+.set-v.red{color:#dc143c}
+
+/* ── Chat Modal ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);z-index:500;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.chat-modal{width:95%;max-width:860px;height:80vh;backdrop-filter:blur(40px);background:linear-gradient(to bottom right,rgba(0,0,0,.95),rgba(0,0,0,.9));border:1px solid rgba(255,255,255,.2);border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden}
+.chat-hdr{padding:20px 24px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between}
+.chat-hdr-left{display:flex;align-items:center;gap:14px}
+.chat-hdr-ico{padding:12px;background:linear-gradient(to bottom right,rgba(220,20,60,.2),rgba(139,0,0,.2));border-radius:12px;border:1px solid rgba(255,255,255,.2)}
+.chat-hdr-name{font-size:18px;font-weight:700}
+.chat-hdr-price{font-size:13px;color:rgba(255,255,255,.5)}
+.chat-close{background:none;border:none;color:rgba(255,255,255,.5);font-size:22px;cursor:pointer;padding:8px;border-radius:8px;transition:all .2s}
+.chat-close:hover{background:rgba(255,255,255,.1);color:#fff}
+.chat-msgs{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.msg{display:flex;gap:12px;animation:msgIn .3s ease-out}
+.msg.user{flex-direction:row-reverse}
+.msg-ava{padding:8px;border-radius:8px;height:fit-content;flex-shrink:0}
+.msg-ava.agent{background:rgba(255,255,255,.05)}
+.msg-ava.user{background:linear-gradient(to bottom right,rgba(220,20,60,.2),rgba(139,0,0,.2))}
+.msg-body{max-width:75%}
+.msg.user .msg-body{text-align:right}
+.msg-bubble{display:inline-block;padding:14px 18px;border-radius:16px;font-size:14px;line-height:1.7;text-align:left;white-space:pre-wrap}
+.msg-bubble.agent{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.9)}
+.msg-bubble.user{background:linear-gradient(to bottom right,#dc143c,#8b0000);color:#fff}
+.msg-time{font-size:10px;color:rgba(255,255,255,.35);margin-top:4px;padding:0 4px}
+
+/* Payment flow cards */
+.pay-card{border-radius:16px;padding:20px;margin:8px 0;display:flex;align-items:center;gap:16px;animation:payIn .4s ease-out}
+.pay-402{backdrop-filter:blur(20px);background:linear-gradient(to right,rgba(251,86,7,.2),rgba(220,20,60,.2));border:2px solid rgba(251,86,7,.5)}
+.pay-ing{backdrop-filter:blur(20px);background:linear-gradient(to right,rgba(220,20,60,.2),rgba(139,0,0,.2));border:2px solid rgba(220,20,60,.5)}
+.pay-ok{backdrop-filter:blur(20px);background:linear-gradient(to right,rgba(220,20,60,.2),rgba(0,245,160,.2));border:2px solid rgba(0,245,160,.5)}
+.pay-exec{backdrop-filter:blur(20px);background:linear-gradient(to right,rgba(220,20,60,.15),rgba(139,0,0,.15));border:1px solid rgba(255,255,255,.2)}
+.pay-ico{font-size:36px;flex-shrink:0}
+.pay-info{flex:1}
+.pay-title{font-size:18px;font-weight:700;margin-bottom:2px}
+.pay-desc{font-size:13px;color:rgba(255,255,255,.65)}
+.pay-tag{display:inline-block;padding:2px 8px;background:rgba(251,86,7,.2);border-radius:4px;font-size:11px;color:#fb5607;font-family:monospace;margin-left:8px}
+.pay-right{text-align:right}
+.pay-amt{font-size:22px;font-weight:700}
+.pay-net{font-size:11px;color:rgba(255,255,255,.5)}
+.prog-bar{margin-top:8px;height:4px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(to right,#dc143c,#8b0000);border-radius:4px;animation:progFill 1.8s ease-out forwards}
+
+/* Typing dots */
+.typing{display:flex;gap:4px;padding:10px 16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:16px;width:fit-content}
+.typing-dot{width:8px;height:8px;background:#dc143c;border-radius:50%;animation:bounce .8s infinite}
+.typing-dot:nth-child(2){animation-delay:.15s}
+.typing-dot:nth-child(3){animation-delay:.3s}
+
+/* Chat input */
+.chat-input-bar{padding:20px 24px;border-top:1px solid rgba(255,255,255,.1);display:flex;gap:12px}
+.chat-input{flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);border-radius:12px;color:#fff;font-size:14px;padding:12px 16px;outline:none;font-family:inherit;transition:border-color .2s}
+.chat-input:focus{border-color:rgba(220,20,60,.5)}
+.chat-send{padding:12px 20px;background:linear-gradient(to right,#a01020,#6b0000);color:#fff;border:none;border-radius:12px;cursor:pointer;transition:all .2s;font-size:14px;display:flex;align-items:center;gap:6px}
+.chat-send:hover{box-shadow:0 4px 16px rgba(139,0,0,.4)}
+.chat-send:disabled{opacity:.4;cursor:not-allowed}
+
+/*  Empty state  */
+.empty{text-align:center;padding:80px 32px;color:rgba(255,255,255,.3)}
+.empty-ico{font-size:40px;margin-bottom:16px}
+.empty-msg{font-size:13px;letter-spacing:3px;text-transform:uppercase}
+
+/*  Scrollbar  */
+.main::-webkit-scrollbar,.chat-msgs::-webkit-scrollbar{width:6px}
+.main::-webkit-scrollbar-track,.chat-msgs::-webkit-scrollbar-track{background:rgba(255,255,255,.03)}
+.main::-webkit-scrollbar-thumb,.chat-msgs::-webkit-scrollbar-thumb{background:rgba(220,20,60,.3);border-radius:3px}
+
+/*  Animations  */
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+@keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes payIn{from{opacity:0;transform:scale(.95) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes progFill{from{width:0}to{width:100%}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{display:inline-block;width:28px;height:28px;border:3px solid rgba(220,20,60,.3);border-top-color:#dc143c;border-radius:50%;animation:spin .8s linear infinite}
+</style>
+</head>
+<body>
+
+<div class="nebula-bg"></div>
+<canvas id="particles-canvas"></canvas>
+
+<!-- Floating Balance -->
+<div class="float-bal">
+  <div class="float-bal-inner">
+    <div class="fb-label">Balance</div>
+    <div class="fb-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc143c" stroke-width="2"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+      <div class="fb-pulse"></div>
+    </div>
+    <div class="fb-amount" id="balAmt"> <span class="fb-unit">USDC</span></div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="logo-sec">
+      <div class="logo-title">UNDERWORLD</div>
+      <div class="logo-sub">AI Micro-Economy</div>
+    </div>
+    <div class="nav-sec">
+      <button class="nav-item active" onclick="go('marketplace',this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span>Marketplace</span>
+        <div class="nav-dot"></div>
+      </button>
+      <button class="nav-item" onclick="go('activity',this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>Activity</span>
+      </button>
+      <button class="nav-item" onclick="go('history',this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>History</span>
+      </button>
+      <button class="nav-item" onclick="go('settings',this)">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </button>
+    </div>
+    <div class="ai-sec">
+      <div class="ai-box">
+        <div class="ai-dot"></div>
+        <span class="ai-txt">AI Agents Active</span>
+        <svg width="22" height="22" viewBox="0 0 32 32" fill="none"><rect x="10" y="13" width="12" height="14" rx="2" fill="#8b0000" opacity=".3"/><defs><linearGradient id="bg1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#dc143c"/><stop offset="50%" stop-color="#ff4757"/><stop offset="100%" stop-color="#8b0000"/></linearGradient></defs><rect x="9" y="11" width="14" height="16" rx="2.5" fill="url(#bg1)" stroke="#fff" stroke-width=".5"/><circle cx="13" cy="17" r="1.5" fill="#fff"/><circle cx="19" cy="17" r="1.5" fill="#fff"/><circle cx="13.5" cy="17" r=".8" fill="#000"/><circle cx="19.5" cy="17" r=".8" fill="#000"/><rect x="12" y="21" width="8" height="3" rx="1" fill="#000" opacity=".3"/><rect x="12.5" y="21.5" width="3" height="2" rx=".5" fill="#00ff88" opacity=".6"/><line x1="9" y1="11" x2="7" y2="8" stroke="#dc143c" stroke-width="1.5" stroke-linecap="round"/><line x1="23" y1="11" x2="25" y2="8" stroke="#dc143c" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="8" r="1.5" fill="#dc143c"/><circle cx="25" cy="8" r="1.5" fill="#dc143c"/><rect x="10" y="12" width="4" height="6" rx="1" fill="#fff" opacity=".2"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <!-- Marketplace -->
+    <div id="tab-marketplace" class="tab active">
+      <div class="space-hero"><img src="space-hero.png" alt="Space"></div>
+      <h2 class="pg-title">Research Marketplace</h2>
+      <p class="pg-sub">Browse and request services from autonomous AI agents  Stellar x402</p>
+      <div class="svc-grid" id="svcGrid"><div class="empty"><div class="empty-ico"></div><div class="empty-msg">Loading...</div></div></div>
+    </div>
+
+    <!-- Activity -->
+    <div id="tab-activity" class="tab">
+      <h2 class="pg-title">Agent Activity Feed</h2>
+      <p class="pg-sub">Real-time agent-to-agent transactions on Stellar</p>
+      <div id="actFeed"><div class="empty"><div class="empty-ico"></div><div class="empty-msg">No activity yet</div></div></div>
+      <div class="stats-grid">
+        <div class="stat-card a"><div class="stat-label">Total Transactions</div><div class="stat-value" id="stTx">0</div></div>
+        <div class="stat-card b"><div class="stat-label">Total Volume</div><div class="stat-value" id="stVol">0.000 USDC</div></div>
+        <div class="stat-card c"><div class="stat-label">Active Agents</div><div class="stat-value" id="stAg">6</div></div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div id="tab-history" class="tab">
+      <h2 class="pg-title">Transaction History</h2>
+      <p class="pg-sub">Your x402 payment history on the Stellar network</p>
+      <div class="stats-grid" style="margin-top:0;margin-bottom:24px">
+        <div class="stat-card a"><div class="stat-label">Total Spent</div><div class="stat-value" id="hSpent">0.00 USDC</div></div>
+        <div class="stat-card c"><div class="stat-label">Completed</div><div class="stat-value" id="hCount">0</div></div>
+        <div class="stat-card b"><div class="stat-label">Avg. Speed</div><div class="stat-value">~5s</div></div>
+      </div>
+      <div id="histList"><div class="empty"><div class="empty-ico"></div><div class="empty-msg">No transactions yet</div></div></div>
+    </div>
+
+    <!-- Settings -->
+    <div id="tab-settings" class="tab">
+      <h2 class="pg-title">Settings</h2>
+      <p class="pg-sub">Wallet and network configuration</p>
+      <div class="set-sec">
+        <div class="set-head">Network</div>
+        <div class="set-row"><span class="set-k">Network</span><span class="set-v red" id="sNet">stellar:testnet</span></div>
+        <div class="set-row"><span class="set-k">Protocol</span><span class="set-v red">x402  Soroban</span></div>
+        <div class="set-row"><span class="set-k">Facilitator</span><span class="set-v">https://www.x402.org/facilitator</span></div>
+        <div class="set-row"><span class="set-k">Status</span><span class="set-v"><span class="status-pill"> LIVE</span></span></div>
+      </div>
+      <div class="set-sec">
+        <div class="set-head">Seller Wallet</div>
+        <div class="set-row"><span class="set-k">Address</span><span class="set-v" id="sAddr" style="font-size:11px;font-family:monospace"></span></div>
+        <div class="set-row"><span class="set-k">Balance</span><span class="set-v red" id="sBal"></span></div>
+        <div class="set-row"><span class="set-k">Asset</span><span class="set-v red">USDC  Circle</span></div>
+      </div>
+      <div class="set-sec">
+        <div class="set-head">Compatible Wallets</div>
+        <div class="set-row"><span class="set-k">Supported</span><span class="set-v">Freighter  Albedo  Hana  HOT  Klever</span></div>
+        <div class="set-row"><span class="set-k">Auth</span><span class="set-v">Soroban auth-entry signing</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chat Modal -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeChat()">
+  <div class="chat-modal">
+    <div class="chat-hdr">
+      <div class="chat-hdr-left">
+        <div class="chat-hdr-ico"></div>
+        <div><div class="chat-hdr-name" id="chatName"></div><div class="chat-hdr-price" id="chatPrice"></div></div>
+      </div>
+      <button class="chat-close" onclick="closeChat()"></button>
+    </div>
+    <div class="chat-msgs" id="chatMsgs"></div>
+    <div class="chat-input-bar">
+      <input class="chat-input" id="chatIn" placeholder="Type your research query..." onkeypress="if(event.key==='Enter')sendMsg()">
+      <button class="chat-send" id="chatSend" onclick="sendMsg()">Send </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API='';
+let agents=[], selAgent=null;
+
+//  Particles 
+(function(){
+  const c=document.getElementById('particles-canvas'),x=c.getContext('2d');
+  c.width=innerWidth;c.height=innerHeight;
+  const cols=['#4a5f4e','#6b5d4f','#3d5a5f','#dc143c','#8b0000','#4f4060'];
+  const ps=Array.from({length:100},()=>({x:Math.random()*c.width,y:Math.random()*c.height,sz:Math.random()*2.5+.5,sx:(Math.random()-.5)*.2,sy:(Math.random()-.5)*.2,col:cols[Math.random()*cols.length|0],op:Math.random()*.4+.1}));
+  !function a(){x.fillStyle='rgba(0,0,0,.08)';x.fillRect(0,0,c.width,c.height);ps.forEach(p=>{p.x+=p.sx;p.y+=p.sy;if(p.x<0||p.x>c.width)p.sx*=-1;if(p.y<0||p.y>c.height)p.sy*=-1;x.beginPath();x.arc(p.x,p.y,p.sz,0,Math.PI*2);x.fillStyle=p.col;x.globalAlpha=p.op;x.shadowBlur=15;x.shadowColor=p.col;x.fill()});x.globalAlpha=1;x.shadowBlur=0;requestAnimationFrame(a)}();
+  addEventListener('resize',()=>{c.width=innerWidth;c.height=innerHeight});
+})();
+
+//  Nav 
+function go(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+  if(id==='activity')loadActivity();
+  if(id==='history')loadHistory();
+  if(id==='settings')loadBal();
+}
+
+//  Balance 
+async function loadBal(){
+  try{
+    const d=await fetch(API+'/api/balance').then(r=>r.json());
+    const b=parseFloat(d.balance||0).toFixed(2);
+    document.getElementById('balAmt').innerHTML=b+' <span class="fb-unit">USDC</span>';
+    document.getElementById('sBal').textContent=b+' USDC';
+    document.getElementById('sAddr').textContent=d.address||'';
+  }catch{document.getElementById('balAmt').innerHTML='ERR <span class="fb-unit">USDC</span>';}
+}
+
+//  Agents 
+const ICONS={'deep-research':'','market-analysis':'','code-review':'','data-extraction':'','translation':'','citation-verifier':''};
+const CATS={'deep-research':'Research','market-analysis':'Finance','code-review':'Development','data-extraction':'Analytics','translation':'Language','citation-verifier':'Research'};
+
+async function loadAgents(){
+  try{
+    agents=await fetch(API+'/api/agents').then(r=>r.json());
+    document.getElementById('svcGrid').innerHTML=agents.map((a,i)=>`
+      <div class="svc-card" onclick="openChat(${i})">
+        <div class="card-hdr">
+          <div class="card-ico">${ICONS[a.id]||''}</div>
+          <div class="card-rate"><span></span><span>${a.rating||4.9}</span></div>
+        </div>
+        <div class="card-cat">${CATS[a.id]||'AI'}</div>
+        <h3 class="card-title">${a.name}</h3>
+        <p class="card-desc">${a.description}</p>
+        <div class="card-foot">
+          <div><div class="card-price">${a.price} <span class="card-curr">USDC</span></div><div class="card-plabel">per request</div></div>
+          <button class="req-btn" onclick="event.stopPropagation();openChat(${i})">Request</button>
+        </div>
+      </div>`).join('');
+    document.getElementById('stAg').textContent=agents.length;
+  }catch{
+    document.getElementById('svcGrid').innerHTML='<div class="empty"><div class="empty-ico"></div><div class="empty-msg">Server offline  run npm start</div></div>';
+  }
+}
+
+//  Activity 
+async function loadActivity(){
+  try{
+    const txs=await fetch(API+'/api/transactions').then(r=>r.json());
+    const f=document.getElementById('actFeed');
+    if(!txs.length){f.innerHTML='<div class="empty"><div class="empty-ico"></div><div class="empty-msg">No activity yet  make a request!</div></div>';return}
+    f.innerHTML=txs.slice().reverse().map(t=>`
+      <div class="act-item"><div class="act-row">
+        <div class="act-agents"><div class="badge badge-from">Buyer</div><span style="color:rgba(255,255,255,.4)"></span><div class="badge badge-to">${t.agent}</div></div>
+        <div class="act-svc">${t.query?(t.query.slice(0,30)+(t.query.length>30?'':'')):'Request'}</div>
+        <div class="act-amt"><div class="amt-val">${t.amount} ${t.currency||'USDC'}</div><div class="amt-time">${new Date(t.timestamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div></div>
+        <span style="color:#00f5a0;font-size:20px"></span>
+      </div></div>`).join('');
+    const vol=txs.reduce((s,t)=>s+parseFloat(t.amount||0),0);
+    document.getElementById('stTx').textContent=txs.length;
+    document.getElementById('stVol').textContent=vol.toFixed(3)+' USDC';
+  }catch{}
+}
+
+//  History 
+async function loadHistory(){
+  const w=document.getElementById('histList');
+  try{
+    const txs=await fetch(API+'/api/transactions').then(r=>r.json());
+    if(!txs.length){w.innerHTML='<div class="empty"><div class="empty-ico"></div><div class="empty-msg">No transactions yet</div></div>';return}
+    w.innerHTML=txs.slice().reverse().map(t=>`
+      <div class="tx-card"><div class="tx-inner">
+        <div class="tx-left">
+          <div class="tx-name">${t.agent} <span class="status-pill"> Completed</span></div>
+          <div class="tx-meta"><span>${new Date(t.timestamp).toLocaleString()}</span><span class="tx-hash">XLM${Math.random().toString(36).slice(2,6)}</span></div>
+        </div>
+        <div class="tx-right"><div class="tx-amt">${t.amount} USDC</div><div class="tx-net">on Stellar</div></div>
+      </div></div>`).join('');
+    const vol=txs.reduce((s,t)=>s+parseFloat(t.amount||0),0);
+    document.getElementById('hSpent').textContent=vol.toFixed(2)+' USDC';
+    document.getElementById('hCount').textContent=txs.length;
+  }catch{w.innerHTML='<div class="empty"><div class="empty-ico"></div><div class="empty-msg">Server offline</div></div>';}
+}
+
+//  Chat Modal 
+let chatBusy=false;
+function openChat(i){
+  selAgent=agents[i];if(!selAgent)return;
+  document.getElementById('chatName').textContent=selAgent.name;
+  document.getElementById('chatPrice').textContent=selAgent.price+' USDC per request';
+  document.getElementById('chatMsgs').innerHTML='';
+  chatBusy=false;
+  addMsg('agent',`Hello! I'm the ${selAgent.name}. I can help you with ${selAgent.description.toLowerCase()}. What would you like me to research?`);
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('chatIn').focus(),100);
+}
+function closeChat(){document.getElementById('overlay').classList.remove('open')}
+
+function addMsg(role,text){
+  const d=document.getElementById('chatMsgs');
+  const ico=role==='user'?'':'';
+  d.insertAdjacentHTML('beforeend',`<div class="msg ${role}"><div class="msg-ava ${role}">${ico}</div><div class="msg-body"><div class="msg-bubble ${role}">${text}</div><div class="msg-time">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div></div></div>`);
+  d.scrollTop=d.scrollHeight;
+}
+
+function addPayCard(cls,html){
+  const d=document.getElementById('chatMsgs');
+  const id='pay-'+Date.now();
+  d.insertAdjacentHTML('beforeend',`<div class="pay-card ${cls}" id="${id}">${html}</div>`);
+  d.scrollTop=d.scrollHeight;
+  return id;
+}
+
+async function sendMsg(){
+  if(chatBusy)return;
+  const input=document.getElementById('chatIn');
+  const query=input.value.trim();
+  if(!query)return;
+  input.value='';chatBusy=true;
+  addMsg('user',query);
+
+  // Step 1: 402
+  await delay(600);
+  const id402=addPayCard('pay-402',`<div class="pay-ico"></div><div class="pay-info"><div class="pay-title">402 Payment Required <span class="pay-tag">HTTP 402</span></div><div class="pay-desc">This service requires payment to proceed</div></div><div class="pay-right"><div class="pay-amt">${selAgent.price} USDC</div><div class="pay-net">on Stellar</div></div>`);
+
+  // Step 2: Paying
+  await delay(1200);
+  rm(id402);
+  const idPay=addPayCard('pay-ing',`<div class="pay-ico"><div class="spinner"></div></div><div class="pay-info"><div class="pay-title">Processing Payment</div><div class="pay-desc">Confirming transaction on Stellar network...</div><div class="prog-bar"><div class="prog-fill"></div></div></div>`);
+
+  // Step 3: Actually call API
+  try{
+    const resp=await fetch(`${API}/api/request/${selAgent.id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query})});
+    const data=await resp.json();
+    if(!resp.ok)throw new Error(data.error||'Failed');
+
+    // Step 4: Success
+    rm(idPay);
+    const idOk=addPayCard('pay-ok',`<div class="pay-ico"></div><div class="pay-info"><div class="pay-title">Payment Successful</div><div class="pay-desc"> Paid ${selAgent.price} USDC on Stellar</div></div>`);
+
+    await delay(1200);
+    rm(idOk);
+
+    // Step 5: Executing
+    const idExec=addPayCard('pay-exec',`<div class="pay-ico"><div class="spinner"></div></div><div class="pay-info"><div class="pay-title">Agent Processing</div><div class="pay-desc">Generating your research report...</div></div>`);
+    await delay(800);
+    rm(idExec);
+
+    // Step 6: Type response
+    const report=Object.entries(data).filter(([k])=>!['success','agentId'].includes(k)).map(([k,v])=>{
+      const val=Array.isArray(v)?v.join('  '):typeof v==='object'?JSON.stringify(v):String(v);
+      return `**${k}:** ${val}`;
+    }).join('\n');
+    typeMsg(report);
+    loadBal();
+  }catch(err){
+    rm(idPay);
+    addMsg('agent',' Error: '+err.message);
+    chatBusy=false;
+  }
+}
+
+function typeMsg(text){
+  const d=document.getElementById('chatMsgs');
+  // Add typing dots
+  d.insertAdjacentHTML('beforeend','<div class="msg" id="typingInd"><div class="msg-ava agent"></div><div class="typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>');
+  d.scrollTop=d.scrollHeight;
+  const words=text.split(' ');let idx=0,cur='';
+  const iv=setInterval(()=>{
+    if(idx<words.length){cur+=(idx>0?' ':'')+words[idx];idx++;
+      const el=document.getElementById('typingInd');
+      if(el)el.innerHTML=`<div class="msg-ava agent"></div><div class="msg-body"><div class="msg-bubble agent">${cur}</div></div>`;
+      d.scrollTop=d.scrollHeight;
+    }else{
+      clearInterval(iv);
+      const el=document.getElementById('typingInd');
+      if(el){el.id='';el.querySelector('.msg-body').insertAdjacentHTML('beforeend',`<div class="msg-time">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>`);}
+      chatBusy=false;
+    }
+  },40);
+}
+
+function rm(id){const e=document.getElementById(id);if(e)e.remove()}
+function delay(ms){return new Promise(r=>setTimeout(r,ms))}
+
+//  Init 
+loadBal();loadAgents();
+setInterval(loadBal,30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+    "mcpServers": {
+        "underworld": {
+            "command": "node",
+            "args": [
+                "src/mcp-server.js"
+            ],
+            "cwd": "c:\\Users\\USER\\stellar-agent-hackathon"
+        }
+    }
+}
