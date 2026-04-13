@@ -1470,7 +1470,7 @@
         const btnStyle = isOrchestrator ? 'background:linear-gradient(to right,#7b1fa2,#4a148c);border-color:rgba(123,31,162,.6)' : '';
         const rolePill = isOrchestrator
           ? `<span style="font-size:9px;font-weight:700;letter-spacing:.07em;color:#dc143c;background:rgba(220,20,60,.1);border:1px solid rgba(220,20,60,.25);padding:2px 7px;border-radius:20px">Orchestrator</span>`
-          : `<span style="font-size:9px;font-weight:700;letter-spacing:.07em;color:#dc143c;background:rgba(220,20,60,.1);border:1px solid rgba(220,20,60,.25);padding:2px 7px;border-radius:20px">Specialist</span>`;
+          : `<span style="font-size:9px;font-weight:700;letter-spacing:.07em;color:#10b981;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);padding:2px 7px;border-radius:20px">Specialist</span>`;
         const subBadge = isSpecialist
           ? '<span style="font-size:9px;color:rgba(255,255,255,.3);margin-left:6px">sub-hired via x402</span>'
           : '';
@@ -1479,9 +1479,9 @@
           a.id === 'deep-research' ? w.role === 'orchestrator'
             : w.name.toLowerCase().includes(a.id === 'trend-forecasting' ? 'trend' : 'sentiment')
         );
-        const chipColor = isOrchestrator ? '#dc143c' : '#dc143c';
-        const chipBg = isOrchestrator ? 'rgba(220,20,60,.08)' : 'rgba(220,20,60,.08)';
-        const chipBorder = isOrchestrator ? 'rgba(220,20,60,.25)' : 'rgba(220,20,60,.25)';
+        const chipColor = isOrchestrator ? '#dc143c' : '#10b981';
+        const chipBg = isOrchestrator ? 'rgba(220,20,60,.08)' : 'rgba(16,185,129,.08)';
+        const chipBorder = isOrchestrator ? 'rgba(220,20,60,.25)' : 'rgba(16,185,129,.25)';
         const chipArrow = isOrchestrator ? '&#9651;&#9663; ROUTES THROUGH' : '&#9651; EARNS';
         const walletPanel = agentWalletData
           ? `<div style="margin:16px -24px -24px;padding:10px 20px 14px;background:${chipBg};border-top:1px solid ${chipBorder};position:relative;z-index:1">
