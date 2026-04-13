@@ -19,6 +19,7 @@ const NETWORK = process.env.NETWORK || "stellar:testnet";
 const FACILITATOR_URL =
     process.env.FACILITATOR_URL || "https://www.x402.org/facilitator";
 const SELLER_ADDRESS = process.env.SELLER_PUBLIC_KEY;
+const SELLER_PRIVATE_KEY = process.env.SELLER_PRIVATE_KEY;
 const HORIZON_URL =
     process.env.HORIZON_URL || "https://horizon-testnet.stellar.org";
 const AGENT2_ADDRESS = process.env.AGENT2_PUBLIC_KEY;
@@ -207,7 +208,7 @@ const agentHandlers = {
 
         console.log(`[Orchestrator] Hiring Trend Forecasting Agent for: ${query}`);
         try {
-            const tr = await buyFromAgent("trend-forecasting", query, SELF_URL);
+            const tr = await buyFromAgent("trend-forecasting", query, SELF_URL, SELLER_PRIVATE_KEY);
             trendData = tr;
             if (tr._txHash) {
                 _subPayments.push({ agent: "Trend Forecasting Agent", agentId: "trend-forecasting", txHash: tr._txHash, amount: "0.06" });
@@ -217,7 +218,7 @@ const agentHandlers = {
 
         console.log(`[Orchestrator] Hiring Sentiment Analysis Agent for: ${query}`);
         try {
-            const sa = await buyFromAgent("sentiment-analysis", query, SELF_URL);
+            const sa = await buyFromAgent("sentiment-analysis", query, SELF_URL, SELLER_PRIVATE_KEY);
             sentimentData = sa;
             if (sa._txHash) {
                 _subPayments.push({ agent: "Sentiment Analysis Agent", agentId: "sentiment-analysis", txHash: sa._txHash, amount: "0.02" });

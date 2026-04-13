@@ -35,19 +35,20 @@ const STELLAR_RPC_URL =
  * Buy a research result from any agent in Underworld marketplace.
  * Automatically handles the full x402 402 → pay → 200 flow.
  *
- * @param {string} agentId    - Agent ID e.g. "deep-research"
- * @param {string} query      - The topic/query to process
- * @param {string} [serverUrl] - Override server URL (e.g. for agent2 on port 3002)
+ * @param {string} agentId      - Agent ID e.g. "deep-research"
+ * @param {string} query        - The topic/query to process
+ * @param {string} [serverUrl]  - Override server URL
+ * @param {string} [privateKey] - Override buyer wallet (e.g. SELLER_PRIVATE_KEY for agent-to-agent)
  * @returns {Promise<object>} The agent's response payload
  */
-export async function buyFromAgent(agentId, query = "", serverUrl = SERVER_URL) {
-    if (!BUYER_PRIVATE_KEY) {
+export async function buyFromAgent(agentId, query = "", serverUrl = SERVER_URL, privateKey = BUYER_PRIVATE_KEY) {
+    if (!privateKey) {
         throw new Error(
-            "BUYER_PRIVATE_KEY is not set. Copy .env.example to .env and add your testnet wallet key."
+            "No private key available. Set BUYER_PRIVATE_KEY in .env."
         );
     }
 
-    const signer = createEd25519Signer(BUYER_PRIVATE_KEY, NETWORK);
+    const signer = createEd25519Signer(privateKey, NETWORK);
     const rpcConfig = { url: STELLAR_RPC_URL };
 
     const client = new x402Client().register(
