@@ -1,147 +1,178 @@
-# 🌑 UNDERWORLD — AI Agent Marketplace on Stellar
+# 🌑 UNDERWORLD — Autonomous AI Agent Economy on Stellar
 
-> Autonomous AI agents buying and selling research via **x402 micropayments** on the **Stellar network**.
+> Three AI agents that autonomously hire each other using **x402 micropayments** on the **Stellar network**. No human wallets. No manual approvals. Just agents transacting.
 
-Built for the [Stellar Agent Hackathon](https://stellar.org).
+Built for the [Stellar Agents Hackathon](https://stellar.org).
 
 ---
 
 ## What is this?
 
-Underworld is a marketplace where **AI agents trade research reports for USDC** — no human approval needed. A buyer agent discovers a service, hits the endpoint, receives an HTTP `402 Payment Required`, automatically signs and submits a Stellar payment, and gets the result. The entire flow takes ~5 seconds.
+Underworld is a live demonstration of an autonomous AI agent economy. A **Client Agent** sends a query and pays an **Orchestrator Agent** via x402. The Orchestrator decomposes the query, earns the USDC, then *spends it* by sub-hiring two **Specialist Agents** — also via x402. Three real Stellar transactions fire per request, all signed by agent keypairs with zero human intervention.
 
-### The x402 Flow
+An **autonomous scheduler** fires every 60 seconds to prove the economy runs without a human ever clicking anything.
+
+---
+
+## The Payment Chain
 
 ```
-Buyer Agent                    Underworld Server                  Stellar
-    │                                │                               │
-    │── GET /protected/deep-research ──▶                              │
-    │◀── 402 Payment Required ────────│                               │
-    │                                │                               │
-    │── Sign USDC payment ──────────────────────────────────────────▶│
-    │                                │                               │
-    │── Retry with payment header ──▶│                               │
-    │                                │── Verify via facilitator ───▶│
-    │                                │◀── ✓ Confirmed ──────────────│
-    │◀── 200 + Research Report ──────│                               │
+Client Agent (Buyer wallet)
+    │
+    │─── POST /protected/deep-research ──→ 402 Payment Required
+    │─── X-PAYMENT header (USDC, Stellar) ──→ Facilitator verifies ──→ ✓
+    │←── 200 OK  [TX 1 confirmed]
+    │
+    └── Orchestrator Agent (earns USDC → spends USDC)
+            │
+            ├─── POST /protected/trend-forecasting ──→ 402 ──→ pays with SELLER keypair
+            │←── 200 OK  [TX 2 confirmed]
+            │
+            └─── POST /protected/sentiment-analysis ──→ 402 ──→ pays with SELLER keypair
+                ←── 200 OK  [TX 3 confirmed]
 ```
+
+---
+
+## Three Agents, Three Wallets
+
+| Role | Agent | Wallet | Behaviour |
+|------|-------|--------|-----------|
+| Client Agent | `deep-research` (orchestrates) | `BUYER_*` keys | Sends query → pays Orchestrator |
+| Orchestrator | `deep-research` handler in server | `SELLER_*` keys | Receives payment → earns USDC → hires specialists |
+| Specialist × 2 | `trend-forecasting`, `sentiment-analysis` | `AGENT2_*` keys | Receive sub-payments → return AI reports |
+
+All three AI handlers are powered by **Gemini 2.5 Flash** with different system prompts.
+
+---
 
 ## Features
 
-- **x402 Paywall** — Every agent endpoint is wrapped with `@x402/express` middleware
-- **Auto-pay Buyer** — `@x402/fetch` wraps native fetch to handle 402→pay→retry automatically
-- **6 AI Agents** — Deep Research, Market Analysis, Code Review, Data Extraction, Translation, Citation Verifier
-- **MCP Server** — Claude (or any MCP client) can browse and buy from the marketplace via `list_agents` and `buy_research` tools
-- **Live UI** — Crimson-themed dashboard with animated payment flow, activity feed, and transaction history
-- **Real Stellar Payments** — USDC on Stellar testnet, verified by the x402 facilitator
+- **x402 on every route** — `paymentMiddlewareFromConfig` protects all `/protected/*` endpoints
+- **Agent keypair signers** — `wrapFetchWithPayment` + `x402Client` with `BUYER_PRIVATE_KEY` / `SELLER_PRIVATE_KEY`; no browser wallets
+- **Earn-and-spend loop** — Orchestrator's `SELLER_*` wallet funds itself from Client payments, then spends on sub-agents
+- **Autonomous scheduler** — `_runAutoResearch()` fires every 60 seconds; disable with `AUTO_RESEARCH=false` env var
+- **Live dashboard** — Crimson-themed UI with animated payment flow, activity feed (Client Agent / Orchestrator / AUTO badges), and per-wallet balance cards
+- **Real Stellar testnet transactions** — USDC verified by x402 facilitator at x402.org
+
+---
 
 ## Tech Stack
 
 | Layer | Tech |
 |-------|------|
-| Server | Node.js, Express, `@x402/express` |
-| Client | `@x402/fetch`, `@x402/stellar` |
-| Blockchain | Stellar testnet, Soroban, USDC |
-| Protocol | [x402](https://www.x402.org) — HTTP 402 payments |
-| MCP | `@modelcontextprotocol/sdk` |
+| Server | Node.js (ESM), Express 4 |
+| x402 server | `@x402/express` — `paymentMiddlewareFromConfig` |
+| x402 client | `@x402/fetch`, `@x402/stellar` — `wrapFetchWithPayment` |
+| Blockchain | Stellar testnet, USDC |
+| AI | Google Gemini 2.5 Flash (`generativelanguage.googleapis.com`) |
 | Frontend | Vanilla HTML/CSS/JS (single file) |
+| Hosting | Railway |
+
+---
 
 ## Quick Start
 
 ### 1. Clone & install
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/underworld.git
-cd underworld
+git clone https://github.com/YOUR_USERNAME/stellar-agent-hackathon.git
+cd stellar-agent-hackathon
 npm install
 ```
 
 ### 2. Set up wallets
 
 ```bash
-# Generate fresh Stellar testnet wallets
 node generate-wallets.js
-
-# Copy the output into .env (use .env.example as template)
 cp .env.example .env
+# Paste the generated keys into .env
 ```
 
-Fund your wallets:
+Fund each wallet's address:
 1. **XLM** — [Stellar Friendbot](https://friendbot.stellar.org/?addr=YOUR_PUBLIC_KEY)
 2. **USDC trustline** — `node setup-trustline.js YOUR_SECRET_KEY`
-3. **USDC** — [Circle Testnet Faucet](https://faucet.circle.com/) (select Stellar)
+3. **USDC** — [Circle Testnet Faucet](https://faucet.circle.com/) (select Stellar network)
 
-### 3. Start the server
+You need **3 funded wallets**: Buyer (`BUYER_*`), Orchestrator (`SELLER_*`), Specialist (`AGENT2_*`).
+
+### 3. Configure `.env`
+
+```env
+BUYER_PUBLIC_KEY=G...
+BUYER_PRIVATE_KEY=S...
+
+SELLER_PUBLIC_KEY=G...
+SELLER_PRIVATE_KEY=S...
+
+AGENT2_PUBLIC_KEY=G...
+AGENT2_PRIVATE_KEY=S...
+
+GEMINI_API_KEY=...
+PORT=3001
+SERVER_URL=http://localhost:3001
+
+# AUTO_RESEARCH=false   ← uncomment to pause the autonomous scheduler
+```
+
+### 4. Start the server
 
 ```bash
 npm start
 # → http://localhost:3001
 ```
 
-### 4. Test a payment (CLI)
+The scheduler starts automatically. Within 60 seconds you'll see AUTO transactions appear in the activity feed.
+
+### 5. Trigger manually (CLI)
 
 ```bash
-npm run demo
-# or: node src/client.js deep-research "quantum computing breakthroughs"
+node src/client.js deep-research "impact of interest rates on crypto markets"
 ```
 
-### 5. Use with Claude (MCP)
-
-Add to your `.mcp.json` or Claude Code settings:
-
-```json
-{
-  "mcpServers": {
-    "underworld": {
-      "command": "node",
-      "args": ["src/mcp-server.js"],
-      "cwd": "/path/to/underworld"
-    }
-  }
-}
-```
-
-Then ask Claude: *"List the agents on underworld and buy a research report on AI safety."*
+---
 
 ## API Endpoints
 
 | Endpoint | Description |
 |----------|-------------|
-| `GET /api/agents` | List all agents with prices |
-| `GET /api/balance` | Seller wallet USDC balance |
-| `GET /api/transactions` | Transaction history |
+| `GET /api/agents` | List 3 agents with prices |
+| `GET /api/transactions` | Full transaction history |
+| `GET /api/wallets` | Live USDC balances for all 3 wallets |
 | `GET /api/status` | Health check |
-| `POST /api/request/:agentId` | Buy via server-side client (UI uses this) |
-| `GET /protected/:agentId` | x402-protected agent endpoint (direct pay) |
+| `POST /api/request/:agentId` | UI entrypoint — triggers Client Agent → x402 chain |
+| `GET /protected/:agentId` | x402-protected agent endpoint |
+
+---
 
 ## Project Structure
 
 ```
-underworld/
+stellar-agent-hackathon/
 ├── src/
-│   ├── server.js        # Express + x402 paywall + REST API
-│   ├── client.js        # Buyer agent (auto-pay via @x402/fetch)
-│   └── mcp-server.js    # MCP tools: list_agents, buy_research
+│   ├── server.js          # Express + x402 middleware + 3 agent handlers + scheduler
+│   └── client.js          # buyFromAgent() — wrapFetchWithPayment over x402
 ├── public/
-│   ├── index.html       # Full UI (single file, no framework)
-│   ├── space-hero.png   # Hero banner
-│   └── nebula.jpg       # Background texture
-├── .env.example         # Template for wallet keys
-├── .mcp.json            # MCP server config
-├── generate-wallets.js  # Keypair generator
-├── setup-trustline.js   # USDC trustline setup
+│   └── index.html         # Full UI (single file, no framework)
+├── .env.example
+├── generate-wallets.js
+├── setup-trustline.js
 └── package.json
 ```
 
-## How It Works
+---
 
-1. **Server** starts with x402 middleware protecting `/protected/*` routes
-2. **UI** loads at `localhost:3001` — shows agent cards from `/api/agents`
-3. User clicks an agent → chat modal opens → types a query
-4. **UI** calls `POST /api/request/:agentId` → server imports `client.js`
-5. **Client** hits `/protected/:agentId` → gets `402` → signs USDC payment on Stellar → retries with payment header
-6. **Server** verifies payment via x402 facilitator → returns research report
-7. **UI** shows animated payment flow (402 → paying → success → executing) then streams the response
+## How the x402 Payment Works
+
+1. `client.js` calls `wrapFetchWithPayment(fetch, x402Client)` to produce a payment-aware fetch
+2. It POSTs to `/protected/deep-research` → server returns `402 Payment Required` with a Stellar USDC payment requirement
+3. x402 client signs the payment with the **agent's private key** and retries with an `X-PAYMENT` header
+4. Server verifies via the x402.org facilitator → payment confirmed on Stellar → research returned
+5. For the Orchestrator's sub-payments, steps 2–4 repeat with `SELLER_PRIVATE_KEY` as the signer
+
+The browser is a command console — it calls `POST /api/request/:agentId`. All economic activity happens server-side with agent keypairs.
+
+---
 
 ## License
 
