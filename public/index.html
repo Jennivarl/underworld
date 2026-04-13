@@ -175,15 +175,6 @@
       flex-shrink: 0
     }
 
-    .nav-dot {
-      margin-left: auto;
-      width: 8px;
-      height: 8px;
-      background: #dc143c;
-      border-radius: 50%;
-      animation: pulse 2s infinite
-    }
-
     /* sidebar Connect Wallet section */
     .cw-sec {
       padding: 16px;
@@ -193,12 +184,12 @@
     .cw-btn {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       width: 100%;
-      padding: 11px 14px;
+      padding: 9px 12px;
       background: rgba(220, 20, 60, .12);
       border: 1px solid rgba(220, 20, 60, .35);
-      border-radius: 12px;
+      border-radius: 10px;
       color: rgba(255, 255, 255, .8);
       font-size: 13px;
       font-family: inherit;
@@ -221,19 +212,6 @@
 
     .cw-btn.cw-connected:hover {
       background: rgba(16, 185, 129, .18)
-    }
-
-    .cw-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #dc143c;
-      flex-shrink: 0;
-      animation: pulse 1.5s infinite
-    }
-
-    .cw-dot.online {
-      background: #10b981
     }
 
     .cw-label {
@@ -1233,7 +1211,6 @@
             <path d="M16 10a4 4 0 0 1-8 0" />
           </svg>
           <span>Marketplace</span>
-          <div class="nav-dot"></div>
         </button>
         <button class="nav-item" onclick="go('activity',this)">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1259,7 +1236,6 @@
       </div>
       <div class="cw-sec">
         <button class="cw-btn" id="cwBtn" onclick="connectFreighter()">
-          <div class="cw-dot" id="cwDot"></div>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0">
             <rect x="2" y="7" width="20" height="14" rx="2"/>
             <path d="M16 14a1 1 0 1 0 2 0 1 1 0 0 0-2 0"/>
@@ -1599,18 +1575,15 @@
       const addr = window._freighterAddress;
       // Sidebar button
       const btn = document.getElementById('cwBtn');
-      const dot = document.getElementById('cwDot');
       const label = document.getElementById('cwLabel');
       const sub = document.getElementById('cwAddrSub');
       if (connected) {
         btn.classList.add('cw-connected');
-        dot.classList.add('online');
         label.textContent = addr.slice(0, 4) + '…' + addr.slice(-4);
         sub.textContent = addr.slice(0, 8) + '…' + addr.slice(-6);
         btn.onclick = disconnectFreighter;
       } else {
         btn.classList.remove('cw-connected');
-        dot.classList.remove('online');
         label.textContent = 'Connect Wallet';
         sub.textContent = '';
         btn.onclick = connectFreighter;
