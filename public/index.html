@@ -1164,25 +1164,21 @@
         <!-- Auto-scheduler banner -->
         <div id="autoBanner"
           style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:11px 16px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.3);border-radius:12px">
-          <span style="width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0;animation:pulse 1.5s ease-in-out infinite"></span>
+          <span
+            style="width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0;animation:pulse 1.5s ease-in-out infinite"></span>
           <span style="font-size:12px;color:#f59e0b;font-weight:700;letter-spacing:.07em">AUTO-RESEARCH ACTIVE</span>
-          <span style="font-size:11px;color:rgba(255,255,255,.4);margin-left:auto">Client Agent fires autonomously every 60s — zero human trigger</span>
+          <span style="font-size:11px;color:rgba(255,255,255,.4);margin-left:auto">Client Agent fires autonomously every
+            60s — zero human trigger</span>
         </div>
 
-        <!-- Live agent economy panel -->
+        <!-- Client Agent wallet hero -->
         <div style="margin-bottom:24px">
           <div
             style="font-size:11px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.3);text-transform:uppercase;margin-bottom:12px">
-            Live Agent Economy</div>
-          <div id="walletEconomy" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+            Client Agent Wallet</div>
+          <div id="walletEconomy">
             <div
-              style="height:80px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite">
-            </div>
-            <div
-              style="height:80px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite">
-            </div>
-            <div
-              style="height:80px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite">
+              style="height:72px;background:rgba(255,255,255,.03);border-radius:12px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite">
             </div>
           </div>
         </div>
@@ -1298,7 +1294,7 @@
 
   <script>
     const API = '';
-    let agents = [], selAgent = null;
+    let agents = [], selAgent = null, walletsData = [];
 
     //  Particles 
     (function () {
@@ -1325,25 +1321,34 @@
       try {
         const wallets = await fetch(API + '/api/wallets').then(r => r.json());
 
-        // Render economy cards on Marketplace page
+        // Store wallets globally so agent cards can read them
+        walletsData = wallets;
+        if (agents.length) renderAgentCards();
+
+        // Render Client Agent hero banner
         const eco = document.getElementById('walletEconomy');
         if (eco) {
-          const styles = {
-            client: { border: 'rgba(245,158,11,.4)', bg: 'rgba(245,158,11,.06)', color: '#f59e0b', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 14a1 1 0 1 0 2 0 1 1 0 0 0-2 0"/><path d="M22 11V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4"/></svg>', arrow: '&#9663; SPENDS' },
-            orchestrator: { border: 'rgba(220,20,60,.4)', bg: 'rgba(220,20,60,.06)', color: '#dc143c', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>', arrow: '&#9651;&#9663; ROUTES' },
-            specialist: { border: 'rgba(16,185,129,.4)', bg: 'rgba(16,185,129,.06)', color: '#10b981', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>', arrow: '&#9651; EARNS' },
-          };
-          eco.innerHTML = wallets.map(w => {
-            const st = styles[w.role] || styles.orchestrator;
-            return `<div style="padding:12px 14px;background:${st.bg};border:1px solid ${st.border};border-radius:10px">
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
-                <span style="color:${st.color}">${st.icon}</span>
-                <span style="font-size:10px;font-weight:700;color:${st.color};letter-spacing:.06em">${w.name.toUpperCase()}</span>
-              </div>
-              <div style="font-size:22px;font-weight:800;color:${st.color};letter-spacing:-.5px">${parseFloat(w.balance).toFixed(4)}</div>
-              <div style="font-size:9px;color:rgba(255,255,255,.3);letter-spacing:.07em;margin-top:2px">${st.arrow} &nbsp;&bull;&nbsp; USDC</div>
-            </div>`;
-          }).join('');
+          const client = wallets.find(w => w.role === 'client');
+          if (client) {
+            const bal = parseFloat(client.balance).toFixed(4);
+            const addr = client.address || '—';
+            eco.innerHTML = `
+              <div style="padding:16px 20px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.35);border-radius:12px;display:flex;align-items:center;gap:16px">
+                <div style="flex-shrink:0;width:44px;height:44px;border-radius:10px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);display:flex;align-items:center;justify-content:center;color:#f59e0b">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 14a1 1 0 1 0 2 0 1 1 0 0 0-2 0"/><path d="M22 11V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4"/></svg>
+                </div>
+                <div>
+                  <div style="font-size:10px;font-weight:700;letter-spacing:.1em;color:rgba(245,158,11,.7);margin-bottom:4px">CLIENT AGENT — SPENDING WALLET</div>
+                  <div style="font-size:28px;font-weight:900;color:#f59e0b;letter-spacing:-.5px;line-height:1">${bal} <span style="font-size:13px;font-weight:500;opacity:.6">USDC</span></div>
+                  <div style="font-size:10px;color:rgba(255,255,255,.25);font-family:monospace;margin-top:4px">${addr.slice(0, 8)}...${addr.slice(-6)}</div>
+                </div>
+                <div style="margin-left:auto;text-align:right">
+                  <div style="font-size:10px;color:rgba(245,158,11,.5);font-weight:700;letter-spacing:.06em">&#9663; DEPLETES PER REQUEST</div>
+                  <div style="font-size:10px;color:rgba(255,255,255,.25);margin-top:4px">pays $0.10 / request</div>
+                  <a href="https://stellar.expert/explorer/testnet/account/${addr}" target="_blank" rel="noopener" style="font-size:10px;color:rgba(245,158,11,.5);text-decoration:none;margin-top:6px;display:block">stellar.expert &#8599;</a>
+                </div>
+              </div>`;
+          }
         }
 
         // Keep hidden Settings container in sync too
@@ -1408,11 +1413,10 @@
             const explorerUrl = `https://stellar.expert/explorer/testnet/tx/${t.id}`;
             return `
       <div class="act-item"><div class="act-row">
-        <div class="act-agents">${
-            t.senderRole === 'orchestrator' ? '<div class="badge" style="background:rgba(220,20,60,.15);border-color:rgba(220,20,60,.4);color:#dc143c">Orchestrator</div>'
-            : t.senderRole === 'auto-client' ? '<div class="badge" style="background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.5);color:#f59e0b"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg> AUTO</div>'
-            : '<div class="badge badge-from">Client Agent</div>'
-          }<span style="color:rgba(255,255,255,.4)">&#8594;</span><div class="badge badge-to">${t.agent}</div></div>
+        <div class="act-agents">${t.senderRole === 'orchestrator' ? '<div class="badge" style="background:rgba(220,20,60,.15);border-color:rgba(220,20,60,.4);color:#dc143c">Orchestrator</div>'
+                : t.senderRole === 'auto-client' ? '<div class="badge" style="background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.5);color:#f59e0b"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg> AUTO</div>'
+                  : '<div class="badge badge-from">Client Agent</div>'
+              }<span style="color:rgba(255,255,255,.4)">&#8594;</span><div class="badge badge-to">${t.agent}</div></div>
         <div class="act-svc">${displayQuery.slice(0, 32)}${displayQuery.length > 32 ? '\u2026' : ''}</div>
         <div class="act-amt"><div class="amt-val">${t.amount} ${t.currency || 'USDC'}</div><div class="amt-time">${new Date(t.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div>
         ${isRealHash ? `<a href="${explorerUrl}" target="_blank" rel="noopener" title="View on Stellar Expert" style="color:#00f5a0;font-size:18px;text-decoration:none">&#10138;</a>` : `<span style="color:#00f5a0;font-size:20px">&#10003;</span>`}
@@ -1443,11 +1447,10 @@
           return `
       <div class="tx-card"><div class="tx-inner">
         <div class="tx-left">
-          <div class="tx-name">${t.agent} ${
-            t.senderRole === 'orchestrator' ? '<span class="status-pill" style="background:rgba(220,20,60,.15);border-color:rgba(220,20,60,.4);color:#dc143c">sub-payment</span>'
-            : t.senderRole === 'auto-client' ? '<span class="status-pill" style="background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.4);color:#f59e0b"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg> AUTO</span>'
-            : '<span class="status-pill">Completed</span>'
-          }</div>
+          <div class="tx-name">${t.agent} ${t.senderRole === 'orchestrator' ? '<span class="status-pill" style="background:rgba(220,20,60,.15);border-color:rgba(220,20,60,.4);color:#dc143c">sub-payment</span>'
+              : t.senderRole === 'auto-client' ? '<span class="status-pill" style="background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.4);color:#f59e0b"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg> AUTO</span>'
+                : '<span class="status-pill">Completed</span>'
+            }</div>
           <div class="tx-meta"><span title="${displayQuery}">${displayQuery.slice(0, 36)}${displayQuery.length > 36 ? '…' : ''}</span>${hashDisplay}</div>
         </div>
         <div class="tx-right"><div class="tx-amt">${t.amount} USDC</div><div class="tx-net">on Stellar</div></div>
@@ -1473,6 +1476,20 @@
           ? '<span style="font-size:9px;color:rgba(255,255,255,.3);margin-left:6px">sub-hired via x402</span>'
           : '';
         const modelBadge = '<span style="font-size:9px;color:rgba(255,255,255,.25);margin-left:auto">Gemini 2.5 Flash</span>';
+        const agentWalletData = walletsData.find(w =>
+          a.id === 'deep-research' ? w.role === 'orchestrator'
+            : w.name.toLowerCase().includes(a.id === 'trend-forecasting' ? 'trend' : 'sentiment')
+        );
+        const chipColor = isOrchestrator ? '#dc143c' : '#10b981';
+        const chipBg = isOrchestrator ? 'rgba(220,20,60,.06)' : 'rgba(16,185,129,.06)';
+        const chipBorder = isOrchestrator ? 'rgba(220,20,60,.2)' : 'rgba(16,185,129,.2)';
+        const chipArrow = isOrchestrator ? '&#9651;&#9663; ROUTES' : '&#9651; EARNS';
+        const walletChip = agentWalletData
+          ? `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;margin-bottom:8px;background:${chipBg};border:1px solid ${chipBorder};border-radius:8px">
+              <span style="font-size:9px;color:rgba(255,255,255,.3);letter-spacing:.07em">${chipArrow}</span>
+              <span style="font-size:15px;font-weight:800;color:${chipColor}">${parseFloat(agentWalletData.balance).toFixed(4)} <span style="font-size:9px;font-weight:500;opacity:.6">USDC</span></span>
+            </div>`
+          : '';
         return `
       <div class="svc-card" onclick="openChat(${i})">
         <div class="card-hdr">
@@ -1485,6 +1502,7 @@
         </div>
         <h3 class="card-title">${a.name}</h3>
         <p class="card-desc">${a.description}</p>
+        ${walletChip}
         <div class="card-foot">
           <div><div class="card-price">${a.price} <span class="card-curr">USDC</span></div><div class="card-plabel">per request</div></div>
           <button class="req-btn" style="${btnStyle}" onclick="event.stopPropagation();openChat(${i})">${btnLabel}</button>
