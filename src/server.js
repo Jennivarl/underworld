@@ -1,7 +1,7 @@
 ﻿import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import { Horizon } from "@stellar/stellar-sdk";
+import { Horizon, TransactionBuilder, Networks, Asset, Operation, Memo } from "@stellar/stellar-sdk";
 import { paymentMiddlewareFromConfig } from "@x402/express";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
@@ -23,6 +23,13 @@ const HORIZON_URL =
     process.env.HORIZON_URL || "https://horizon-testnet.stellar.org";
 const AGENT2_ADDRESS = process.env.AGENT2_PUBLIC_KEY;
 const SELF_URL = process.env.SERVER_URL || `http://localhost:${PORT}`;
+
+// USDC on Stellar testnet (Circle)
+const USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+const USDC = new Asset("USDC", USDC_ISSUER);
+
+// Replay protection: track verified tx hashes so they can't be reused
+const usedTxHashes = new Set();
 
 // â”€â”€â”€ Agent catalogue (matches Lovable UI exactly) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const AGENTS = [
@@ -549,7 +556,107 @@ app.post("/api/request/:agentId", async (req, res) => {
     }
 });
 
-// â”€â”€â”€ Start â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Freighter: build unsigned payment transaction XDR ────────────────────────
+// GET /api/prepare-tx/:agentId?buyer=<stellarAddress>
+app.get("/api/prepare-tx/:agentId", async (req, res) => {
+    const { agentId } = req.params;
+    const { buyer } = req.query;
+    if (!buyer) return res.status(400).json({ error: "buyer address required" });
+
+    const agent = AGENTS.find(a => a.id === agentId);
+    if (!agent) return res.status(404).json({ error: "Agent not found" });
+
+    const payTo = AGENT2_IDS.has(agentId) ? AGENT2_ADDRESS : SELLER_ADDRESS;
+
+    try {
+        const horizon = new Horizon.Server(HORIZON_URL);
+        const account = await horizon.loadAccount(buyer);
+        const tx = new TransactionBuilder(account, {
+            fee: "100",
+            networkPassphrase: Networks.TESTNET,
+        })
+            .addOperation(Operation.payment({
+                destination: payTo,
+                asset: USDC,
+                amount: String(agent.price),
+            }))
+            .addMemo(Memo.text(`underworld:${agentId}`.slice(0, 28)))
+            .setTimeout(300)
+            .build();
+
+        res.json({
+            xdr: tx.toXDR(),
+            payTo,
+            amount: agent.price,
+            agentName: agent.name,
+        });
+    } catch (err) {
+        console.error("[prepare-tx]", err.message);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ─── Freighter: verify on-chain payment then run agent ───────────────────────
+// POST /api/execute-verified/:agentId  { txHash, query }
+app.post("/api/execute-verified/:agentId", async (req, res) => {
+    const { agentId } = req.params;
+    const { txHash, query } = req.body;
+    if (!txHash || !query) return res.status(400).json({ error: "txHash and query required" });
+
+    const agent = AGENTS.find(a => a.id === agentId);
+    if (!agent) return res.status(404).json({ error: "Agent not found" });
+
+    // Replay protection
+    if (usedTxHashes.has(txHash)) {
+        return res.status(402).json({ error: "Transaction already used" });
+    }
+
+    const expectedDest = AGENT2_IDS.has(agentId) ? AGENT2_ADDRESS : SELLER_ADDRESS;
+
+    try {
+        // Verify transaction on Horizon
+        const horizon = new Horizon.Server(HORIZON_URL);
+        const tx = await horizon.transactions().transaction(txHash).call();
+        if (!tx) return res.status(402).json({ error: "Transaction not found" });
+
+        const opsPage = await horizon.operations().forTransaction(txHash).call();
+        const paymentOp = opsPage.records.find(op =>
+            op.type === "payment" &&
+            op.asset_code === "USDC" &&
+            op.to === expectedDest &&
+            parseFloat(op.amount) >= parseFloat(agent.price)
+        );
+
+        if (!paymentOp) {
+            return res.status(402).json({ error: "Payment not verified: wrong amount, asset, or destination" });
+        }
+
+        // Mark as used (replay protection)
+        usedTxHashes.add(txHash);
+
+        // Run agent
+        const handler = agentHandlers[agentId];
+        const result = await handler(query);
+
+        logTransaction({ agentId, query, buyerAddress: paymentOp.from, txHash });
+
+        res.json({
+            success: true,
+            ...result,
+            agent: agent.name,
+            agentId: agent.id,
+            paid: `${agent.price} USDC`,
+            timestamp: new Date().toISOString(),
+            _txHash: txHash,
+            _buyer: paymentOp.from,
+        });
+    } catch (err) {
+        console.error("[execute-verified]", err.message);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ─── Start ─────────────────────────────────────────────────────────────────────
 app.listen(Number(PORT), () => {
     console.log(`
  _____ _       _   _           _                    _     _ 

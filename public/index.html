@@ -1067,7 +1067,49 @@
       border-radius: 50%;
       animation: spin .8s linear infinite
     }
+
+    /* ── Freighter Connect Wallet Button ── */
+    .fw-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px
+    }
+
+    .fw-btn {
+      background: rgba(220, 20, 60, .15);
+      border: 1px solid rgba(220, 20, 60, .45);
+      color: rgba(255, 255, 255, .85);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-family: inherit;
+      letter-spacing: .05em;
+      cursor: pointer;
+      transition: all .2s;
+      white-space: nowrap
+    }
+
+    .fw-btn:hover {
+      background: rgba(220, 20, 60, .3);
+      border-color: rgba(220, 20, 60, .7)
+    }
+
+    .fw-btn.fw-connected {
+      background: rgba(16, 185, 129, .15);
+      border-color: rgba(16, 185, 129, .45);
+      color: #10b981
+    }
+
+    .fw-addr {
+      font-size: 10px;
+      color: rgba(16, 185, 129, .7);
+      letter-spacing: .02em;
+      font-family: monospace
+    }
   </style>
+  <!-- Freighter wallet API -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/stellar-freighter-api/6.0.1/index.min.js"></script>
 </head>
 
 <body>
@@ -1087,6 +1129,10 @@
         <div class="fb-pulse"></div>
       </div>
       <div class="fb-amount" id="balAmt"> <span class="fb-unit">USDC</span></div>
+      <div class="fw-wrap">
+        <button class="fw-btn" id="fwBtn" onclick="connectFreighter()">Connect Wallet</button>
+        <div class="fw-addr" id="fwAddr"></div>
+      </div>
     </div>
   </div>
 
@@ -1428,6 +1474,46 @@
       } catch { w.innerHTML = '<div class="empty"><div class="empty-ico"></div><div class="empty-msg">Server offline</div></div>'; }
     }
 
+    // ── Freighter Wallet ────────────────────────────────────────────────────────
+    window._freighterAddress = null;
+    const HORIZON_TESTNET_URL = 'https://horizon-testnet.stellar.org';
+
+    async function connectFreighter() {
+      try {
+        // Check extension is installed
+        if (typeof window.freighterApi === 'undefined') {
+          alert('Freighter extension not found.\nInstall it from freighter.app and refresh.');
+          return;
+        }
+        const connResult = await window.freighterApi.isConnected();
+        if (!connResult.isConnected) {
+          alert('Freighter is installed but not connected. Open the extension and unlock it.');
+          return;
+        }
+        // Request access (prompts user to approve)
+        const accessResult = await window.freighterApi.requestAccess();
+        if (accessResult.error) throw new Error(typeof accessResult.error === 'object' ? accessResult.error.message : accessResult.error);
+        window._freighterAddress = accessResult.address;
+        const btn = document.getElementById('fwBtn');
+        const addrEl = document.getElementById('fwAddr');
+        btn.textContent = window._freighterAddress.slice(0, 4) + '…' + window._freighterAddress.slice(-4);
+        btn.classList.add('fw-connected');
+        btn.onclick = disconnectFreighter;
+        addrEl.textContent = window._freighterAddress.slice(0, 6) + '…' + window._freighterAddress.slice(-6);
+      } catch (err) {
+        alert('Freighter connect failed: ' + err.message);
+      }
+    }
+
+    function disconnectFreighter() {
+      window._freighterAddress = null;
+      const btn = document.getElementById('fwBtn');
+      btn.textContent = 'Connect Wallet';
+      btn.classList.remove('fw-connected');
+      btn.onclick = connectFreighter;
+      document.getElementById('fwAddr').textContent = '';
+    }
+
     //  Chat Modal 
     let chatBusy = false;
     function openChat(i) {
@@ -1464,7 +1550,91 @@
       if (!query) return;
       input.value = ''; chatBusy = true;
       addMsg('user', query);
+      if (window._freighterAddress) {
+        await sendMsgFreighter(query);
+      } else {
+        await sendMsgDemo(query);
+      }
+    }
 
+    // ── Freighter payment flow ─────────────────────────────────────────────────
+    async function sendMsgFreighter(query) {
+      let activeCard = null;
+      try {
+        // Step 1: Show payment initiation card
+        activeCard = addPayCard('pay-402', `<div class="pay-ico">🔑</div><div class="pay-info"><div class="pay-title">Freighter Payment <span class="pay-tag">WALLET</span></div><div class="pay-desc">Preparing ${selAgent.price} USDC transfer from your wallet</div></div><div class="pay-right"><div class="pay-amt">${selAgent.price} USDC</div><div class="pay-net">on Stellar</div></div>`);
+
+        // Fetch unsigned transaction XDR from server
+        const prepResp = await fetch(`${API}/api/prepare-tx/${selAgent.id}?buyer=${encodeURIComponent(window._freighterAddress)}`);
+        const prepData = await prepResp.json();
+        if (!prepResp.ok) throw new Error(prepData.error || 'Failed to prepare transaction');
+
+        // Step 2: Ask Freighter to sign (wallet popup appears)
+        rm(activeCard); activeCard = null;
+        activeCard = addPayCard('pay-ing', `<div class="pay-ico"><div class="spinner"></div></div><div class="pay-info"><div class="pay-title">Authorize in Freighter</div><div class="pay-desc">Approve the ${selAgent.price} USDC payment in your Freighter wallet popup</div><div class="prog-bar"><div class="prog-fill"></div></div></div>`);
+
+        const signResult = await window.freighterApi.signTransaction(prepData.xdr, { network: 'TESTNET' });
+        if (signResult.error) throw new Error(typeof signResult.error === 'object' ? signResult.error.message : String(signResult.error));
+
+        // Step 3: Submit signed XDR to Stellar Horizon
+        rm(activeCard); activeCard = null;
+        activeCard = addPayCard('pay-ing', `<div class="pay-ico"><div class="spinner"></div></div><div class="pay-info"><div class="pay-title">Broadcasting to Stellar</div><div class="pay-desc">Submitting signed transaction to Stellar network...</div><div class="prog-bar"><div class="prog-fill"></div></div></div>`);
+
+        const submitResp = await fetch(`${HORIZON_TESTNET_URL}/transactions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'tx=' + encodeURIComponent(signResult.signedTxXdr),
+        });
+        const submitData = await submitResp.json();
+        if (!submitResp.ok) {
+          const ops = submitData?.extras?.result_codes?.operations?.join(', ') || '';
+          throw new Error(`Horizon: ${submitData?.title || submitData?.detail || 'submit failed'} ${ops}`);
+        }
+        const txHash = submitData.hash;
+
+        // Step 4: Payment confirmed on-chain
+        rm(activeCard); activeCard = null;
+        const idOk = addPayCard('pay-ok', `<div class="pay-ico">✅</div><div class="pay-info"><div class="pay-title">Payment Confirmed <span class="pay-tag" style="color:#10b981;background:rgba(16,185,129,.2)">FREIGHTER</span></div><div class="pay-desc">Paid ${selAgent.price} USDC from your Stellar wallet</div></div>`);
+        await delay(800);
+        rm(idOk);
+
+        // Step 4b: Show transaction hash with explorer link
+        const explorerUrl = `https://stellar.expert/explorer/testnet/tx/${txHash}`;
+        const shortHash = txHash.slice(0, 10) + '...' + txHash.slice(-8);
+        const idTx = addPayCard('pay-ok', `<div class="pay-ico"></div><div class="pay-info"><div class="pay-title">Blockchain Confirmed <span class="pay-tag">STELLAR</span></div><div class="pay-desc" style="font-family:monospace;font-size:11px">${shortHash}</div></div><div class="pay-right"><a href="${explorerUrl}" target="_blank" rel="noopener" style="font-size:11px;color:#dc143c;text-decoration:none;border:1px solid rgba(220,20,60,.4);padding:4px 10px;border-radius:20px;white-space:nowrap">View ↗</a></div>`);
+        await delay(2500);
+        rm(idTx);
+
+        // Step 5: Verify payment + run agent on server
+        activeCard = addPayCard('pay-exec', `<div class="pay-ico"><div class="spinner"></div></div><div class="pay-info"><div class="pay-title">Agent Processing</div><div class="pay-desc">Verifying payment & generating your research report...</div></div>`);
+        const execResp = await fetch(`${API}/api/execute-verified/${selAgent.id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ txHash, query }),
+        });
+        const data = await execResp.json();
+        if (!execResp.ok) throw new Error(data.error || 'Agent execution failed');
+
+        rm(activeCard); activeCard = null;
+
+        // Step 6: Type response
+        const report = Object.entries(data)
+          .filter(([k]) => !['success', 'agentId', '_txHash', '_buyer', 'timestamp'].includes(k))
+          .map(([k, v]) => {
+            const val = Array.isArray(v) ? v.join('  ') : typeof v === 'object' ? JSON.stringify(v) : String(v);
+            return `**${k}:** ${val}`;
+          }).join('\n');
+        typeMsg(report);
+        loadBal();
+      } catch (err) {
+        if (activeCard) rm(activeCard);
+        addMsg('agent', '⚠ Freighter payment failed: ' + err.message);
+        chatBusy = false;
+      }
+    }
+
+    // ── Demo wallet payment flow (x402 server-side) ───────────────────────────
+    async function sendMsgDemo(query) {
       // Step 1: 402
       await delay(600);
       const id402 = addPayCard('pay-402', `<div class="pay-ico"></div><div class="pay-info"><div class="pay-title">402 Payment Required <span class="pay-tag">HTTP 402</span></div><div class="pay-desc">This service requires payment to proceed</div></div><div class="pay-right"><div class="pay-amt">${selAgent.price} USDC</div><div class="pay-net">on Stellar</div></div>`);
