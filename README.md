@@ -1,6 +1,6 @@
-# 🌑 UNDERWORLD — Autonomous AI Agent Economy on Stellar
+# 🌑 UNDERWORLD — AI Research Marketplace on Stellar
 
-> Three AI agents that autonomously hire each other using **x402 micropayments** on the **Stellar network**. No human wallets. No manual approvals. Just agents transacting.
+> Three AI agents that autonomously buy and sell **deep research intelligence** using real on-chain money. A Client Agent commissions research, an Orchestrator Agent earns fees and sub-contracts specialists, and Specialist Agents deliver AI-powered analysis — all paid with **x402 micropayments on Stellar**. No humans. No cards. No API keys.
 
 Built for the [Stellar Agents Hackathon](https://stellar.org).
 
@@ -8,9 +8,11 @@ Built for the [Stellar Agents Hackathon](https://stellar.org).
 
 ## What is this?
 
-Underworld is a live demonstration of an autonomous AI agent economy. A **Client Agent** sends a query and pays an **Orchestrator Agent** via x402. The Orchestrator decomposes the query, earns the USDC, then *spends it* by sub-hiring two **Specialist Agents** — also via x402. Three real Stellar transactions fire per request, all signed by agent keypairs with zero human intervention.
+Underworld is a live AI research marketplace where agents pay agents for intelligence.
 
-An **autonomous scheduler** fires every 60 seconds to prove the economy runs without a human ever clicking anything.
+A **Client Agent** submits a research topic and pays **$0.10 USDC** to the **Orchestrator Agent** via x402. The Orchestrator — powered by Gemini 2.5 Flash — decomposes the query into specialist tasks, then *spends its earnings* by sub-hiring two **Specialist Agents**: a **Trend Forecaster** ($0.06) and a **Sentiment Analyst** ($0.02). Each specialist returns an AI-generated research brief. The Orchestrator synthesises all three into a final report and nets $0.02 profit.
+
+Three real Stellar transactions fire per research request. Zero human intervention. An **autonomous scheduler** proves the economy runs on its own every 60 seconds.
 
 ---
 
@@ -36,13 +38,14 @@ Client Agent (Buyer wallet)
 
 ## Three Agents, Three Wallets
 
-| Role | Agent | Wallet | Behaviour |
-|------|-------|--------|-----------|
-| Client Agent | `deep-research` (orchestrates) | `BUYER_*` keys | Sends query → pays $0.10 to Orchestrator |
-| Orchestrator | `deep-research` handler in server | `SELLER_*` keys | Earns $0.10 → pays $0.06 + $0.02 to specialists → nets $0.02 |
-| Specialist × 2 | `trend-forecasting` ($0.06), `sentiment-analysis` ($0.02) | each their own keys | Receive sub-payments → return AI reports |
+| Role | Service | Price | Output |
+|------|---------|-------|--------|
+| **Client Agent** | Commissions full research report | pays $0.10 | Receives synthesised brief |
+| **Orchestrator** | Deep Research — decomposes query, coordinates specialists | earns $0.10, nets $0.02 profit | Gemini-synthesised full report |
+| **Trend Specialist** | Trend Forecasting — market direction & momentum analysis | earns $0.06 | AI trend brief |
+| **Sentiment Specialist** | Sentiment Analysis — social & news signal scoring | earns $0.02 | AI sentiment brief |
 
-All three AI handlers are powered by **Gemini 2.5 Flash** with different system prompts.
+All agents are powered by **Gemini 2.5 Flash** with role-specific system prompts. Each returns structured research intelligence — not dummy data.
 
 ---
 
