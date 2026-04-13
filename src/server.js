@@ -1,7 +1,7 @@
 ﻿import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import { Horizon, TransactionBuilder, Networks, Asset, Operation, Memo } from "@stellar/stellar-sdk";
+import { Horizon } from "@stellar/stellar-sdk";
 import { paymentMiddlewareFromConfig } from "@x402/express";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
@@ -25,20 +25,17 @@ const AGENT2_ADDRESS = process.env.AGENT2_PUBLIC_KEY;
 const SELF_URL = process.env.SERVER_URL || `http://localhost:${PORT}`;
 
 // USDC on Stellar testnet (Circle)
-const USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
-const USDC = new Asset("USDC", USDC_ISSUER);
 
 // Replay protection: track verified tx hashes so they can't be reused
-const usedTxHashes = new Set();
 
 // â”€â”€â”€ Agent catalogue (matches Lovable UI exactly) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const AGENTS = [
     {
         id: "deep-research",
-        name: "Deep Research Agent",
+        name: "Deep Research Orchestrator",
         price: "0.05",
         description:
-            "Comprehensive research on any topic with cited sources, structured reports, and actionable insights.",
+            "Orchestrates multiple specialist agents to produce comprehensive research. Autonomously hires Trend Forecasting + Sentiment Analysis sub-agents and composes a unified report.",
         tags: ["research", "analysis", "reports"],
         rating: 4.9,
         reviews: 1247,
@@ -203,23 +200,58 @@ async function callLLM(systemPrompt, userMessage, retries = 2) {
 // â”€â”€â”€ Agent response generators â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const agentHandlers = {
     "deep-research": async (query) => {
+        // ── Autonomously hire specialist sub-agents via x402 payments ────────
+        const { buyFromAgent } = await import("./client.js");
+        const _subPayments = [];
+        let trendData = null, sentimentData = null;
+
+        console.log(`[Orchestrator] Hiring Trend Forecasting Agent for: ${query}`);
+        try {
+            const tr = await buyFromAgent("trend-forecasting", query, SELF_URL);
+            trendData = tr;
+            if (tr._txHash) {
+                _subPayments.push({ agent: "Trend Forecasting Agent", agentId: "trend-forecasting", txHash: tr._txHash, amount: "0.06" });
+                logTransaction({ agentId: "trend-forecasting", query, buyerAddress: tr._buyer, txHash: tr._txHash });
+            }
+        } catch (e) { console.warn("[Orchestrator] trend sub-call failed:", e.message); }
+
+        console.log(`[Orchestrator] Hiring Sentiment Analysis Agent for: ${query}`);
+        try {
+            const sa = await buyFromAgent("sentiment-analysis", query, SELF_URL);
+            sentimentData = sa;
+            if (sa._txHash) {
+                _subPayments.push({ agent: "Sentiment Analysis Agent", agentId: "sentiment-analysis", txHash: sa._txHash, amount: "0.02" });
+                logTransaction({ agentId: "sentiment-analysis", query, buyerAddress: sa._buyer, txHash: sa._txHash });
+            }
+        } catch (e) { console.warn("[Orchestrator] sentiment sub-call failed:", e.message); }
+
+        // ── Compose final report using all specialist data ────────────────────
+        const specialistContext = [
+            trendData ? `TREND ANALYSIS: ${JSON.stringify(trendData)}` : "",
+            sentimentData ? `SENTIMENT ANALYSIS: ${JSON.stringify(sentimentData)}` : "",
+        ].filter(Boolean).join("\n\n");
+
         const llm = await callLLM(
-            `You are a professional research analyst. Return a JSON object with exactly these fields: title (string), summary (2-3 sentence overview string), keyFindings (array of 3 specific insight strings), analysis (2-3 sentence deeper analysis string), recommendation (actionable conclusion string), confidence (float 0-1), sources (integer 8-20), estimatedReadTime (string like "6 min").`,
-            `Research this topic thoroughly: ${query}`
+            `You are a senior research orchestrator. You have gathered data from two specialist agents. Using this specialist data PLUS your own knowledge, produce a comprehensive unified report. Return JSON with exactly: title (string), summary (2-3 sentences integrating all findings), keyFindings (array of 5 specific insight strings fusing trend + sentiment + research), analysis (3-4 sentences), recommendation (actionable conclusion), confidence (float 0-1), sources (integer 12-20), estimatedReadTime (string like "9 min").`,
+            `Topic: ${query}\n\nSpecialist agent data:\n${specialistContext || "(sub-agents unavailable, use your knowledge)"}`
         );
-        if (llm) return llm;
-        return {
-            title: `Research Report: ${query}`,
-            summary: `Comprehensive analysis of "${query}" covering key concepts, recent developments, and strategic insights.`,
+
+        const result = llm || {
+            title: `Orchestrated Research Report: ${query}`,
+            summary: `Multi-agent analysis of "${query}" integrating trend forecasting and sentiment signals from specialist sub-agents.`,
             keyFindings: [
-                `"${query}" is experiencing rapid growth driven by technological adoption.`,
-                "Primary stakeholders are shifting toward decentralized approaches.",
-                "Three major trends will define the next 24 months.",
+                `Trend phase: ${trendData?.trendPhase || "growing"} with ${trendData?.velocity || "moderate"} velocity`,
+                `Market sentiment: ${sentimentData?.overallSentiment || "positive"} (polarity ${sentimentData?.polarity ?? 0.7})`,
+                `Peak window: ${trendData?.peakWindow || "6-12 months"}`,
+                `Key sentiment drivers: ${sentimentData?.keyDrivers?.join(", ") || "strong fundamentals"}`,
+                `Early adopter sectors: ${trendData?.earlyAdopters?.join(", ") || "Technology, Finance"}`,
             ],
-            confidence: 0.92,
-            sources: 14,
-            estimatedReadTime: "8 min",
+            confidence: 0.94,
+            sources: 17,
+            estimatedReadTime: "9 min",
         };
+
+        return { ...result, _subPayments };
     },
 
     "market-analysis": async (query) => {
@@ -552,106 +584,6 @@ app.post("/api/request/:agentId", async (req, res) => {
         res.json(result);
     } catch (err) {
         console.error(`[Server] /api/request/${agentId} error:`, err.message);
-        res.status(500).json({ error: err.message });
-    }
-});
-
-// ─── Freighter: build unsigned payment transaction XDR ────────────────────────
-// GET /api/prepare-tx/:agentId?buyer=<stellarAddress>
-app.get("/api/prepare-tx/:agentId", async (req, res) => {
-    const { agentId } = req.params;
-    const { buyer } = req.query;
-    if (!buyer) return res.status(400).json({ error: "buyer address required" });
-
-    const agent = AGENTS.find(a => a.id === agentId);
-    if (!agent) return res.status(404).json({ error: "Agent not found" });
-
-    const payTo = AGENT2_IDS.has(agentId) ? AGENT2_ADDRESS : SELLER_ADDRESS;
-
-    try {
-        const horizon = new Horizon.Server(HORIZON_URL);
-        const account = await horizon.loadAccount(buyer);
-        const tx = new TransactionBuilder(account, {
-            fee: "100",
-            networkPassphrase: Networks.TESTNET,
-        })
-            .addOperation(Operation.payment({
-                destination: payTo,
-                asset: USDC,
-                amount: String(agent.price),
-            }))
-            .addMemo(Memo.text(`underworld:${agentId}`.slice(0, 28)))
-            .setTimeout(300)
-            .build();
-
-        res.json({
-            xdr: tx.toXDR(),
-            payTo,
-            amount: agent.price,
-            agentName: agent.name,
-        });
-    } catch (err) {
-        console.error("[prepare-tx]", err.message);
-        res.status(500).json({ error: err.message });
-    }
-});
-
-// ─── Freighter: verify on-chain payment then run agent ───────────────────────
-// POST /api/execute-verified/:agentId  { txHash, query }
-app.post("/api/execute-verified/:agentId", async (req, res) => {
-    const { agentId } = req.params;
-    const { txHash, query } = req.body;
-    if (!txHash || !query) return res.status(400).json({ error: "txHash and query required" });
-
-    const agent = AGENTS.find(a => a.id === agentId);
-    if (!agent) return res.status(404).json({ error: "Agent not found" });
-
-    // Replay protection
-    if (usedTxHashes.has(txHash)) {
-        return res.status(402).json({ error: "Transaction already used" });
-    }
-
-    const expectedDest = AGENT2_IDS.has(agentId) ? AGENT2_ADDRESS : SELLER_ADDRESS;
-
-    try {
-        // Verify transaction on Horizon
-        const horizon = new Horizon.Server(HORIZON_URL);
-        const tx = await horizon.transactions().transaction(txHash).call();
-        if (!tx) return res.status(402).json({ error: "Transaction not found" });
-
-        const opsPage = await horizon.operations().forTransaction(txHash).call();
-        const paymentOp = opsPage.records.find(op =>
-            op.type === "payment" &&
-            op.asset_code === "USDC" &&
-            op.to === expectedDest &&
-            parseFloat(op.amount) >= parseFloat(agent.price)
-        );
-
-        if (!paymentOp) {
-            return res.status(402).json({ error: "Payment not verified: wrong amount, asset, or destination" });
-        }
-
-        // Mark as used (replay protection)
-        usedTxHashes.add(txHash);
-
-        // Run agent
-        const handler = agentHandlers[agentId];
-        const result = await handler(query);
-
-        logTransaction({ agentId, query, buyerAddress: paymentOp.from, txHash });
-
-        res.json({
-            success: true,
-            ...result,
-            agent: agent.name,
-            agentId: agent.id,
-            paid: `${agent.price} USDC`,
-            timestamp: new Date().toISOString(),
-            _txHash: txHash,
-            _buyer: paymentOp.from,
-        });
-    } catch (err) {
-        console.error("[execute-verified]", err.message);
         res.status(500).json({ error: err.message });
     }
 });

@@ -231,88 +231,6 @@
     }
 
     /* chat mode badge */
-    .mode-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 8px;
-      border-radius: 20px;
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: .06em;
-      text-transform: uppercase
-    }
-
-    .mode-badge.demo {
-      background: rgba(107, 93, 79, .25);
-      border: 1px solid rgba(107, 93, 79, .5);
-      color: #a89080
-    }
-
-    .mode-badge.freighter {
-      background: rgba(16, 185, 129, .15);
-      border: 1px solid rgba(16, 185, 129, .45);
-      color: #10b981
-    }
-
-    /* settings Your Wallet card */
-    .yw-card {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 14px 0
-    }
-
-    .yw-ico {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: linear-gradient(135deg,rgba(16,185,129,.25),rgba(16,185,129,.05));
-      border: 1px solid rgba(16,185,129,.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      flex-shrink: 0
-    }
-
-    .yw-info {
-      flex: 1;
-      min-width: 0
-    }
-
-    .yw-addr {
-      font-family: monospace;
-      font-size: 11px;
-      color: rgba(255,255,255,.75);
-      word-break: break-all
-    }
-
-    .yw-bal {
-      font-size: 13px;
-      font-weight: 700;
-      color: #10b981;
-      margin-top: 3px
-    }
-
-    .yw-disconnect {
-      background: none;
-      border: 1px solid rgba(220,20,60,.3);
-      color: rgba(220,20,60,.7);
-      padding: 5px 12px;
-      border-radius: 8px;
-      font-size: 11px;
-      cursor: pointer;
-      font-family: inherit;
-      transition: all .2s
-    }
-
-    .yw-disconnect:hover {
-      background: rgba(220,20,60,.1);
-      border-color: #dc143c;
-      color: #dc143c
-    }
-
     .ai-txt {
       font-size: 12px;
       color: rgba(255, 255, 255, .7);
@@ -1172,8 +1090,6 @@
       animation: spin .8s linear infinite
     }
   </style>
-  <!-- Freighter wallet API -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/stellar-freighter-api/6.0.1/index.min.js"></script>
 </head>
 
 <body>
@@ -1233,17 +1149,6 @@
           </svg>
           <span>Settings</span>
         </button>
-      </div>
-      <div class="cw-sec">
-        <button class="cw-btn" id="cwBtn" onclick="connectFreighter()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0">
-            <rect x="2" y="7" width="20" height="14" rx="2"/>
-            <path d="M16 14a1 1 0 1 0 2 0 1 1 0 0 0-2 0"/>
-            <path d="M22 11V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4"/>
-          </svg>
-          <span class="cw-label" id="cwLabel">Connect Wallet</span>
-        </button>
-        <div class="cw-addr-sub" id="cwAddrSub"></div>
       </div>
     </div>
 
@@ -1329,22 +1234,6 @@
                 LIVE</span></span></div>
         </div>
         <div id="sellers-container"></div>
-        <div class="set-sec" id="yw-sec" style="display:none">
-          <div class="set-head" style="display:flex;justify-content:space-between;align-items:center">
-            <span>Your Wallet</span>
-            <span class="status-pill" style="background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3);color:#10b981">&#9679; Connected</span>
-          </div>
-          <div class="yw-card">
-            <div class="yw-ico">🔑</div>
-            <div class="yw-info">
-              <div class="yw-addr" id="yw-addr">—</div>
-              <div class="yw-bal" id="yw-bal">— USDC</div>
-            </div>
-            <button class="yw-disconnect" onclick="disconnectFreighter()">Disconnect</button>
-          </div>
-          <div class="set-row"><span class="set-k">Network</span><span class="set-v red">Stellar Testnet</span></div>
-          <div class="set-row"><span class="set-k">Payment Mode</span><span class="set-v" style="color:#10b981">Freighter (real wallet)</span></div>
-        </div>
         <div class="set-sec">
           <div class="set-head">Compatible Wallets</div>
           <div class="set-row"><span class="set-k">Supported</span><span class="set-v">Freighter Albedo Hana HOT
@@ -1368,7 +1257,6 @@
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
-          <span class="mode-badge demo" id="modeBadge">Demo Mode</span>
           <button class="chat-close" onclick="closeChat()"></button>
         </div>
       </div>
@@ -1521,13 +1409,12 @@
       } catch { w.innerHTML = '<div class="empty"><div class="empty-ico"></div><div class="empty-msg">Server offline</div></div>'; }
     }
 
-    // ── Freighter Wallet ────────────────────────────────────────────────────────
-    window._freighterAddress = null;
-    const HORIZON_TESTNET_URL = 'https://horizon-testnet.stellar.org';
-
     function renderAgentCards() {
-      const fw = !!window._freighterAddress;
-      document.getElementById('svcGrid').innerHTML = agents.map((a, i) => `
+      document.getElementById('svcGrid').innerHTML = agents.map((a, i) => {
+        const isOrchestrator = a.id === 'deep-research';
+        const btnLabel = isOrchestrator ? '🤖 Orchestrate' : 'Request';
+        const btnStyle = isOrchestrator ? 'background:linear-gradient(to right,#7b1fa2,#4a148c);border-color:rgba(123,31,162,.6)' : '';
+        return `
       <div class="svc-card" onclick="openChat(${i})">
         <div class="card-hdr">
           <div class="card-ico">${SVGICONS[a.id] || SVGICONS['deep-research']}</div>
@@ -1538,83 +1425,14 @@
         <p class="card-desc">${a.description}</p>
         <div class="card-foot">
           <div><div class="card-price">${a.price} <span class="card-curr">USDC</span></div><div class="card-plabel">per request</div></div>
-          <button class="req-btn" style="${fw ? 'background:linear-gradient(to right,#0a7a56,#065c40)' : ''}" onclick="event.stopPropagation();openChat(${i})">${fw ? '🔑 Pay with Wallet' : 'Request'}</button>
+          <button class="req-btn" style="${btnStyle}" onclick="event.stopPropagation();openChat(${i})">${btnLabel}</button>
         </div>
-      </div>`).join('');
+      </div>`;
+      }).join('');
       document.getElementById('stAg').textContent = agents.length;
     }
 
-    async function connectFreighter() {
-      try {
-        if (typeof window.freighterApi === 'undefined') {
-          alert('Freighter extension not found.\nInstall it from freighter.app and refresh.');
-          return;
-        }
-        const connResult = await window.freighterApi.isConnected();
-        if (!connResult.isConnected) {
-          alert('Freighter is installed but not connected. Open the extension and unlock it.');
-          return;
-        }
-        const accessResult = await window.freighterApi.requestAccess();
-        if (accessResult.error) throw new Error(typeof accessResult.error === 'object' ? accessResult.error.message : accessResult.error);
-        window._freighterAddress = accessResult.address;
-        _updateFreighterUI(true);
-        // Fetch Freighter wallet USDC balance for Settings
-        fetchFreighterBalance(window._freighterAddress);
-      } catch (err) {
-        alert('Freighter connect failed: ' + err.message);
-      }
-    }
 
-    function disconnectFreighter() {
-      window._freighterAddress = null;
-      _updateFreighterUI(false);
-    }
-
-    function _updateFreighterUI(connected) {
-      const addr = window._freighterAddress;
-      // Sidebar button
-      const btn = document.getElementById('cwBtn');
-      const label = document.getElementById('cwLabel');
-      const sub = document.getElementById('cwAddrSub');
-      if (connected) {
-        btn.classList.add('cw-connected');
-        label.textContent = addr.slice(0, 4) + '…' + addr.slice(-4);
-        sub.textContent = addr.slice(0, 8) + '…' + addr.slice(-6);
-        btn.onclick = disconnectFreighter;
-      } else {
-        btn.classList.remove('cw-connected');
-        label.textContent = 'Connect Wallet';
-        sub.textContent = '';
-        btn.onclick = connectFreighter;
-      }
-      // Chat mode badge (if modal open)
-      const badge = document.getElementById('modeBadge');
-      if (badge) {
-        badge.textContent = connected ? 'Freighter' : 'Demo Mode';
-        badge.className = 'mode-badge ' + (connected ? 'freighter' : 'demo');
-      }
-      // Agent card buttons
-      if (agents.length) renderAgentCards();
-      // Settings Your Wallet section
-      const ywSec = document.getElementById('yw-sec');
-      if (ywSec) ywSec.style.display = connected ? '' : 'none';
-      if (connected) {
-        document.getElementById('yw-addr').textContent = addr;
-        document.getElementById('yw-bal').textContent = 'Loading…';
-      }
-    }
-
-    async function fetchFreighterBalance(address) {
-      try {
-        const resp = await fetch(`${HORIZON_TESTNET_URL}/accounts/${address}`);
-        if (!resp.ok) { document.getElementById('yw-bal').textContent = '— USDC'; return; }
-        const data = await resp.json();
-        const usdcBal = data.balances?.find(b => b.asset_code === 'USDC');
-        const bal = usdcBal ? parseFloat(usdcBal.balance).toFixed(4) + ' USDC' : '0.0000 USDC (no trustline)';
-        document.getElementById('yw-bal').textContent = bal;
-      } catch { document.getElementById('yw-bal').textContent = '— USDC'; }
-    }
 
     //  Chat Modal 
     let chatBusy = false;
@@ -1624,11 +1442,6 @@
       document.getElementById('chatPrice').textContent = selAgent.price + ' USDC per request';
       document.getElementById('chatMsgs').innerHTML = '';
       chatBusy = false;
-      // Update mode badge
-      const badge = document.getElementById('modeBadge');
-      const fw = !!window._freighterAddress;
-      badge.textContent = fw ? 'Freighter' : 'Demo Mode';
-      badge.className = 'mode-badge ' + (fw ? 'freighter' : 'demo');
       addMsg('agent', `Hello! I'm the ${selAgent.name}. I can help you with ${selAgent.description.toLowerCase()}. What would you like me to research?`);
       document.getElementById('overlay').classList.add('open');
       setTimeout(() => document.getElementById('chatIn').focus(), 100);
@@ -1657,88 +1470,7 @@
       if (!query) return;
       input.value = ''; chatBusy = true;
       addMsg('user', query);
-      if (window._freighterAddress) {
-        await sendMsgFreighter(query);
-      } else {
-        await sendMsgDemo(query);
-      }
-    }
-
-    // ── Freighter payment flow ─────────────────────────────────────────────────
-    async function sendMsgFreighter(query) {
-      let activeCard = null;
-      try {
-        // Step 1: Show payment initiation card
-        activeCard = addPayCard('pay-402', `<div class="pay-ico">🔑</div><div class="pay-info"><div class="pay-title">Freighter Payment <span class="pay-tag">WALLET</span></div><div class="pay-desc">Preparing ${selAgent.price} USDC transfer from your wallet</div></div><div class="pay-right"><div class="pay-amt">${selAgent.price} USDC</div><div class="pay-net">on Stellar</div></div>`);
-
-        // Fetch unsigned transaction XDR from server
-        const prepResp = await fetch(`${API}/api/prepare-tx/${selAgent.id}?buyer=${encodeURIComponent(window._freighterAddress)}`);
-        const prepData = await prepResp.json();
-        if (!prepResp.ok) throw new Error(prepData.error || 'Failed to prepare transaction');
-
-        // Step 2: Ask Freighter to sign (wallet popup appears)
-        rm(activeCard); activeCard = null;
-        activeCard = addPayCard('pay-ing', `<div class="pay-ico"><div class="spinner"></div></div><div class="pay-info"><div class="pay-title">Authorize in Freighter</div><div class="pay-desc">Approve the ${selAgent.price} USDC payment in your Freighter wallet popup</div><div class="prog-bar"><div class="prog-fill"></div></div></div>`);
-
-        const signResult = await window.freighterApi.signTransaction(prepData.xdr, { network: 'TESTNET' });
-        if (signResult.error) throw new Error(typeof signResult.error === 'object' ? signResult.error.message : String(signResult.error));
-
-        // Step 3: Submit signed XDR to Stellar Horizon
-        rm(activeCard); activeCard = null;
-        activeCard = addPayCard('pay-ing', `<div class="pay-ico"><div class="spinner"></div></div><div class="pay-info"><div class="pay-title">Broadcasting to Stellar</div><div class="pay-desc">Submitting signed transaction to Stellar network...</div><div class="prog-bar"><div class="prog-fill"></div></div></div>`);
-
-        const submitResp = await fetch(`${HORIZON_TESTNET_URL}/transactions`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: 'tx=' + encodeURIComponent(signResult.signedTxXdr),
-        });
-        const submitData = await submitResp.json();
-        if (!submitResp.ok) {
-          const ops = submitData?.extras?.result_codes?.operations?.join(', ') || '';
-          throw new Error(`Horizon: ${submitData?.title || submitData?.detail || 'submit failed'} ${ops}`);
-        }
-        const txHash = submitData.hash;
-
-        // Step 4: Payment confirmed on-chain
-        rm(activeCard); activeCard = null;
-        const idOk = addPayCard('pay-ok', `<div class="pay-ico">✅</div><div class="pay-info"><div class="pay-title">Payment Confirmed <span class="pay-tag" style="color:#10b981;background:rgba(16,185,129,.2)">FREIGHTER</span></div><div class="pay-desc">Paid ${selAgent.price} USDC from your Stellar wallet</div></div>`);
-        await delay(800);
-        rm(idOk);
-
-        // Step 4b: Show transaction hash with explorer link
-        const explorerUrl = `https://stellar.expert/explorer/testnet/tx/${txHash}`;
-        const shortHash = txHash.slice(0, 10) + '...' + txHash.slice(-8);
-        const idTx = addPayCard('pay-ok', `<div class="pay-ico"></div><div class="pay-info"><div class="pay-title">Blockchain Confirmed <span class="pay-tag">STELLAR</span></div><div class="pay-desc" style="font-family:monospace;font-size:11px">${shortHash}</div></div><div class="pay-right"><a href="${explorerUrl}" target="_blank" rel="noopener" style="font-size:11px;color:#dc143c;text-decoration:none;border:1px solid rgba(220,20,60,.4);padding:4px 10px;border-radius:20px;white-space:nowrap">View ↗</a></div>`);
-        await delay(2500);
-        rm(idTx);
-
-        // Step 5: Verify payment + run agent on server
-        activeCard = addPayCard('pay-exec', `<div class="pay-ico"><div class="spinner"></div></div><div class="pay-info"><div class="pay-title">Agent Processing</div><div class="pay-desc">Verifying payment & generating your research report...</div></div>`);
-        const execResp = await fetch(`${API}/api/execute-verified/${selAgent.id}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ txHash, query }),
-        });
-        const data = await execResp.json();
-        if (!execResp.ok) throw new Error(data.error || 'Agent execution failed');
-
-        rm(activeCard); activeCard = null;
-
-        // Step 6: Type response
-        const report = Object.entries(data)
-          .filter(([k]) => !['success', 'agentId', '_txHash', '_buyer', 'timestamp'].includes(k))
-          .map(([k, v]) => {
-            const val = Array.isArray(v) ? v.join('  ') : typeof v === 'object' ? JSON.stringify(v) : String(v);
-            return `**${k}:** ${val}`;
-          }).join('\n');
-        typeMsg(report);
-        loadBal();
-        if (window._freighterAddress) fetchFreighterBalance(window._freighterAddress);
-      } catch (err) {
-        if (activeCard) rm(activeCard);
-        addMsg('agent', '⚠ Freighter payment failed: ' + err.message);
-        chatBusy = false;
-      }
+      await sendMsgDemo(query);
     }
 
     // ── Demo wallet payment flow (x402 server-side) ───────────────────────────
@@ -1774,13 +1506,29 @@
           rm(idTx);
         }
 
+        // Step 4c: Show autonomous sub-payments if this was an orchestrator call
+        if (data._subPayments && data._subPayments.length) {
+          const chainLines = data._subPayments.map(p => {
+            const url = `https://stellar.expert/explorer/testnet/tx/${p.txHash}`;
+            const short = p.txHash ? p.txHash.slice(0, 10) + '...' + p.txHash.slice(-8) : 'pending';
+            return `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px">
+              <span style="font-size:15px">💸</span>
+              <span>Hired <b>${p.agent}</b> &nbsp;—&nbsp; ${p.amount} USDC</span>
+              ${p.txHash ? `<a href="${url}" target="_blank" rel="noopener" style="font-family:monospace;font-size:10px;color:#dc143c;border:1px solid rgba(220,20,60,.35);padding:2px 7px;border-radius:12px;text-decoration:none;white-space:nowrap">${short} ↗</a>` : ''}
+            </div>`;
+          }).join('');
+          const idChain = addPayCard('pay-ok', `<div class="pay-ico" style="font-size:22px">🤖</div><div class="pay-info"><div class="pay-title">Agent Chain Executed <span class="pay-tag" style="background:rgba(123,31,162,.2);border-color:rgba(123,31,162,.45);color:#ce93d8">AUTONOMOUS</span></div>${chainLines}</div>`);
+          await delay(4000);
+          rm(idChain);
+        }
+
         // Step 5: Executing
         const idExec = addPayCard('pay-exec', `<div class="pay-ico"><div class="spinner"></div></div><div class="pay-info"><div class="pay-title">Agent Processing</div><div class="pay-desc">Generating your research report...</div></div>`);
         await delay(800);
         rm(idExec);
 
         // Step 6: Type response
-        const report = Object.entries(data).filter(([k]) => !['success', 'agentId'].includes(k)).map(([k, v]) => {
+        const report = Object.entries(data).filter(([k]) => !['success', 'agentId', '_subPayments'].includes(k)).map(([k, v]) => {
           const val = Array.isArray(v) ? v.join('  ') : typeof v === 'object' ? JSON.stringify(v) : String(v);
           return `**${k}:** ${val}`;
         }).join('\n');
@@ -1820,8 +1568,7 @@
     //  Init 
     loadBal(); loadAgents();
     setInterval(loadBal, 30000);
-    // Refresh Freighter balance every 30s when connected
-    setInterval(() => { if (window._freighterAddress) fetchFreighterBalance(window._freighterAddress); }, 30000);
+
   </script>
 </body>
 
