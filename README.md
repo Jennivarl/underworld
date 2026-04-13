@@ -74,6 +74,26 @@ All agents are powered by **Gemini 2.5 Flash** with role-specific system prompts
 
 ---
 
+## Demo Walkthrough
+
+**Live site:** https://underworld-production.up.railway.app
+
+| Step | What You See |
+|------|-------------|
+| 1 | Open the site — three wallet panels: **Client Agent** (amber), **Orchestrator** (red), and **Specialists** (red). All show live USDC balances. |
+| 2 | Watch the **AUTO-RESEARCH** green banner. Every 60s it fires automatically — Client balance decreases, Orchestrator and Specialists increase. |
+| 3 | Click **Deep Research** → enter any topic (e.g. "impact of AI on financial markets") → hit the buy button |
+| 4 | Watch three transactions fire in the Activity Feed: Client → Orchestrator, Orchestrator → Trend Specialist, Orchestrator → Sentiment Specialist |
+| 5 | The modal returns a full AI research brief — trend forecast + sentiment analysis + synthesised report |
+| 6 | Copy any **tx hash** from the Activity Feed |
+| 7 | Paste it into the [Stellar Testnet Explorer](https://stellar.expert/explorer/testnet) → real USDC transfer, confirmed on-chain |
+
+**Direct tx lookup:** `https://stellar.expert/explorer/testnet/tx/YOUR_TX_HASH`
+
+> The point: one question, three on-chain payments, three AI agents — and no human did anything.
+
+---
+
 ## Quick Start
 
 ### 1. Clone & install
