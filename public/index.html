@@ -1175,7 +1175,7 @@
         <div style="margin-bottom:24px">
           <div
             style="font-size:11px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.3);text-transform:uppercase;margin-bottom:12px">
-            Client Agent Wallet</div>
+            Live Agent Economy</div>
           <div id="walletEconomy">
             <div
               style="height:72px;background:rgba(255,255,255,.03);border-radius:12px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite">
@@ -1481,17 +1481,22 @@
             : w.name.toLowerCase().includes(a.id === 'trend-forecasting' ? 'trend' : 'sentiment')
         );
         const chipColor = isOrchestrator ? '#dc143c' : '#10b981';
-        const chipBg = isOrchestrator ? 'rgba(220,20,60,.06)' : 'rgba(16,185,129,.06)';
-        const chipBorder = isOrchestrator ? 'rgba(220,20,60,.2)' : 'rgba(16,185,129,.2)';
-        const chipArrow = isOrchestrator ? '&#9651;&#9663; ROUTES' : '&#9651; EARNS';
-        const walletChip = agentWalletData
-          ? `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;margin-bottom:8px;background:${chipBg};border:1px solid ${chipBorder};border-radius:8px">
-              <span style="font-size:9px;color:rgba(255,255,255,.3);letter-spacing:.07em">${chipArrow}</span>
-              <span style="font-size:15px;font-weight:800;color:${chipColor}">${parseFloat(agentWalletData.balance).toFixed(4)} <span style="font-size:9px;font-weight:500;opacity:.6">USDC</span></span>
+        const chipBg = isOrchestrator ? 'rgba(220,20,60,.08)' : 'rgba(16,185,129,.08)';
+        const chipBorder = isOrchestrator ? 'rgba(220,20,60,.25)' : 'rgba(16,185,129,.25)';
+        const chipArrow = isOrchestrator ? '&#9651;&#9663; ROUTES THROUGH' : '&#9651; EARNS';
+        const walletPanel = agentWalletData
+          ? `<div style="margin:16px -24px -24px;padding:10px 20px 14px;background:${chipBg};border-top:1px solid ${chipBorder};position:relative;z-index:1">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div>
+                  <div style="font-size:9px;font-weight:700;letter-spacing:.09em;color:rgba(255,255,255,.3);margin-bottom:3px">${chipArrow} &nbsp;·&nbsp; USDC</div>
+                  <div style="font-size:20px;font-weight:900;color:${chipColor};letter-spacing:-.5px;line-height:1">${parseFloat(agentWalletData.balance).toFixed(4)} <span style="font-size:10px;font-weight:500;opacity:.55">USDC</span></div>
+                </div>
+                <a href="https://stellar.expert/explorer/testnet/account/${agentWalletData.address}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:9px;color:${chipColor};opacity:.6;text-decoration:none;letter-spacing:.04em">stellar.expert &#8599;</a>
+              </div>
             </div>`
           : '';
         return `
-      <div class="svc-card" onclick="openChat(${i})">
+      <div class="svc-card" onclick="openChat(${i})" style="padding-bottom:24px">
         <div class="card-hdr">
           <div class="card-ico">${SVGICONS[a.id] || SVGICONS['deep-research']}</div>
           <div style="display:flex;align-items:center;gap:0">${walletBadge}${subBadge}</div>
@@ -1501,12 +1506,12 @@
           ${modelBadge}
         </div>
         <h3 class="card-title">${a.name}</h3>
-        <p class="card-desc">${a.description}</p>
-        ${walletChip}
+        <p class="card-desc" style="margin-bottom:16px">${a.description}</p>
         <div class="card-foot">
           <div><div class="card-price">${a.price} <span class="card-curr">USDC</span></div><div class="card-plabel">per request</div></div>
           <button class="req-btn" style="${btnStyle}" onclick="event.stopPropagation();openChat(${i})">${btnLabel}</button>
         </div>
+        ${walletPanel}
       </div>`;
       }).join('');
       document.getElementById('stAg').textContent = agents.length;
