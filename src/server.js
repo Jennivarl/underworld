@@ -20,10 +20,11 @@ const FACILITATOR_URL =
     process.env.FACILITATOR_URL || "https://www.x402.org/facilitator";
 const SELLER_ADDRESS = process.env.SELLER_PUBLIC_KEY;
 const SELLER_PRIVATE_KEY = process.env.SELLER_PRIVATE_KEY;
-const BUYER_PUBLIC_KEY  = process.env.BUYER_PUBLIC_KEY;
+const BUYER_PUBLIC_KEY = process.env.BUYER_PUBLIC_KEY;
 const HORIZON_URL =
     process.env.HORIZON_URL || "https://horizon-testnet.stellar.org";
 const AGENT2_ADDRESS = process.env.AGENT2_PUBLIC_KEY;
+const AGENT3_ADDRESS = process.env.AGENT3_PUBLIC_KEY;
 const SELF_URL = process.env.SERVER_URL || `http://localhost:${PORT}`;
 
 // USDC on Stellar testnet (Circle)
@@ -56,7 +57,7 @@ const AGENTS = [
         reviews: 287,
         verified: true,
         status: "online",
-        wallet: "Specialist",
+        wallet: "Specialist-1",
         model: "Gemini 2.5 Flash",
         provider: "SpecialistNode",
     },
@@ -64,13 +65,13 @@ const AGENTS = [
         id: "sentiment-analysis",
         name: "Sentiment Analysis Agent",
         price: "0.02",
-        description: "Specialist sub-hired by the Orchestrator via x402. Returns polarity, emotion breakdown and market signal. Payment settles on-chain to the Specialist wallet.",
+        description: "Specialist sub-hired by the Orchestrator via x402. Returns polarity, emotion breakdown and market signal. Payment settles on-chain to the Specialist-2 wallet.",
         tags: ["sentiment", "NLP", "signals"],
         rating: 4.8,
         reviews: 943,
         verified: true,
         status: "online",
-        wallet: "Specialist",
+        wallet: "Specialist-2",
         model: "Gemini 2.5 Flash",
         provider: "SpecialistNode",
     },
@@ -223,11 +224,10 @@ export const transactions = [];
 function logTransaction({ agentId, query, buyerAddress, txHash }) {
     const agent = AGENTS.find((a) => a.id === agentId);
     if (!agent) return;
-    const isAgent2 = AGENT2_IDS.has(agentId);
     // Determine who sent this payment so the UI can label it correctly
     const senderRole = buyerAddress === SELLER_ADDRESS ? "orchestrator"
         : query?.startsWith("[AUTO]") ? "auto-client"
-        : "client";
+            : "client";
     transactions.unshift({
         id: txHash || `tx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         agent: agent.name,
@@ -236,7 +236,7 @@ function logTransaction({ agentId, query, buyerAddress, txHash }) {
         currency: "USDC",
         query,
         buyerAddress: buyerAddress || "unknown",
-        sellerAddress: isAgent2 ? AGENT2_ADDRESS : SELLER_ADDRESS,
+        sellerAddress: AGENT_WALLET[agentId] || SELLER_ADDRESS,
         senderRole,
         status: "completed",
         timestamp: new Date().toISOString(),
@@ -253,12 +253,16 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 app.use(express.static(join(__dirname, "../public")));
 
 // â”€â”€â”€ x402 paywall config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Agent2 (SpecialistNode-2) agents route payments to a separate Stellar wallet
-const AGENT2_IDS = new Set(["sentiment-analysis", "trend-forecasting"]);
+// Per-agent wallet map — each agent earns into its own distinct Stellar address
+const AGENT_WALLET = {
+    "deep-research": SELLER_ADDRESS,
+    "trend-forecasting": AGENT2_ADDRESS,
+    "sentiment-analysis": AGENT3_ADDRESS,
+};
 
 const protectedRoutes = {};
 for (const agent of AGENTS) {
-    const payTo = AGENT2_IDS.has(agent.id) ? AGENT2_ADDRESS : SELLER_ADDRESS;
+    const payTo = AGENT_WALLET[agent.id] || SELLER_ADDRESS;
     protectedRoutes[`GET /protected/${agent.id}`] = {
         accepts: {
             scheme: "exact",
@@ -373,10 +377,11 @@ app.get("/api/wallets", async (_req, res) => {
             )?.balance || "0.0000000";
         } catch { return "0.00"; }
     }
-    const [buyerBal, sellerBal, agent2Bal] = await Promise.all([
+    const [buyerBal, sellerBal, agent2Bal, agent3Bal] = await Promise.all([
         getBal(BUYER_PUBLIC_KEY),
         getBal(SELLER_ADDRESS),
         getBal(AGENT2_ADDRESS),
+        getBal(AGENT3_ADDRESS),
     ]);
     res.json([
         {
@@ -395,10 +400,17 @@ app.get("/api/wallets", async (_req, res) => {
         },
         {
             role: "specialist",
-            name: "Specialist Agent",
+            name: "Trend Forecasting Specialist",
             address: AGENT2_ADDRESS,
             balance: agent2Bal,
-            note: "Earns USDC from Orchestrator for Trend Forecasting + Sentiment Analysis.",
+            note: "Earns USDC from Orchestrator for Trend Forecasting analysis.",
+        },
+        {
+            role: "specialist",
+            name: "Sentiment Analysis Specialist",
+            address: AGENT3_ADDRESS,
+            balance: agent3Bal,
+            note: "Earns USDC from Orchestrator for Sentiment Analysis.",
         },
     ]);
 });
