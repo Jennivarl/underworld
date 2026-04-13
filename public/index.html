@@ -1112,19 +1112,6 @@
   <canvas id="particles-canvas"></canvas>
 
   <!-- Floating Balance -->
-  <div class="float-bal">
-    <div class="float-bal-inner">
-      <div class="fb-icon">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc143c" stroke-width="2">
-          <path
-            d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
-          <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
-        </svg>
-        <div class="fb-pulse"></div>
-      </div>
-      <div class="fb-amount" id="balAmt"> <span class="fb-unit">USDC</span></div>
-    </div>
-  </div>
 
   <div class="app">
     <!-- Sidebar -->
@@ -1175,19 +1162,29 @@
         <p class="pg-sub">Browse and request services from autonomous AI agents on Stellar x402</p>
 
         <!-- Auto-scheduler banner -->
-        <div id="autoBanner" style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:11px 16px;background:rgba(107,114,128,.07);border:1px solid rgba(107,114,128,.3);border-radius:12px">
+        <div id="autoBanner"
+          style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:11px 16px;background:rgba(107,114,128,.07);border:1px solid rgba(107,114,128,.3);border-radius:12px">
           <span style="width:8px;height:8px;border-radius:50%;background:#6b7280;flex-shrink:0"></span>
           <span style="font-size:12px;color:#9ca3af;font-weight:700;letter-spacing:.07em">AUTO-RESEARCH PAUSED</span>
-          <span style="font-size:11px;color:rgba(255,255,255,.3);margin-left:auto">Set AUTO_RESEARCH=true in .env to enable autonomous cycling</span>
+          <span style="font-size:11px;color:rgba(255,255,255,.3);margin-left:auto">Set AUTO_RESEARCH=true in .env to
+            enable autonomous cycling</span>
         </div>
 
         <!-- Live agent economy panel -->
         <div style="margin-bottom:24px">
-          <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.3);text-transform:uppercase;margin-bottom:12px">Live Agent Economy</div>
+          <div
+            style="font-size:11px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.3);text-transform:uppercase;margin-bottom:12px">
+            Live Agent Economy</div>
           <div id="walletEconomy" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
-            <div style="height:80px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite"></div>
-            <div style="height:80px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite"></div>
-            <div style="height:80px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite"></div>
+            <div
+              style="height:80px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite">
+            </div>
+            <div
+              style="height:80px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite">
+            </div>
+            <div
+              style="height:80px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite">
+            </div>
           </div>
         </div>
         <div class="svc-grid" id="svcGrid">
@@ -1328,17 +1325,14 @@
     async function loadBal() {
       try {
         const wallets = await fetch(API + '/api/wallets').then(r => r.json());
-        const orchestrator = wallets.find(w => w.role === 'orchestrator');
-        const b = parseFloat(orchestrator?.balance || 0).toFixed(2);
-        document.getElementById('balAmt').innerHTML = b + ' <span class="fb-unit">USDC</span>';
 
         // Render economy cards on Marketplace page
         const eco = document.getElementById('walletEconomy');
         if (eco) {
           const styles = {
-            client:       { border: 'rgba(245,158,11,.4)',  bg: 'rgba(245,158,11,.06)',  color: '#f59e0b', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 14a1 1 0 1 0 2 0 1 1 0 0 0-2 0"/><path d="M22 11V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4"/></svg>', arrow: '&#9663; SPENDS' },
-            orchestrator: { border: 'rgba(220,20,60,.4)',   bg: 'rgba(220,20,60,.06)',   color: '#dc143c', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>', arrow: '&#9651;&#9663; ROUTES' },
-            specialist:   { border: 'rgba(16,185,129,.4)',  bg: 'rgba(16,185,129,.06)',  color: '#10b981', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>', arrow: '&#9651; EARNS' },
+            client: { border: 'rgba(245,158,11,.4)', bg: 'rgba(245,158,11,.06)', color: '#f59e0b', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 14a1 1 0 1 0 2 0 1 1 0 0 0-2 0"/><path d="M22 11V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4"/></svg>', arrow: '&#9663; SPENDS' },
+            orchestrator: { border: 'rgba(220,20,60,.4)', bg: 'rgba(220,20,60,.06)', color: '#dc143c', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>', arrow: '&#9651;&#9663; ROUTES' },
+            specialist: { border: 'rgba(16,185,129,.4)', bg: 'rgba(16,185,129,.06)', color: '#10b981', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>', arrow: '&#9651; EARNS' },
           };
           eco.innerHTML = wallets.map(w => {
             const st = styles[w.role] || styles.orchestrator;
@@ -1357,9 +1351,9 @@
         const container = document.getElementById('sellers-container');
         if (container) {
           const styles = {
-            client:       { border: 'rgba(245,158,11,.45)', bg: 'rgba(245,158,11,.07)', color: '#f59e0b', label: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 14a1 1 0 1 0 2 0 1 1 0 0 0-2 0"/><path d="M22 11V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4"/></svg> CLIENT — SPENDS', dir: '&#9663; DEPLETES' },
-            orchestrator: { border: 'rgba(220,20,60,.45)',  bg: 'rgba(220,20,60,.07)',  color: '#dc143c', label: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> ORCHESTRATOR — EARNS+SPENDS', dir: '&#9651;&#9663; FLOWS THROUGH' },
-            specialist:   { border: 'rgba(16,185,129,.45)', bg: 'rgba(16,185,129,.07)', color: '#10b981', label: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg> SPECIALIST — EARNS', dir: '&#9651; ACCUMULATES' },
+            client: { border: 'rgba(245,158,11,.45)', bg: 'rgba(245,158,11,.07)', color: '#f59e0b', label: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 14a1 1 0 1 0 2 0 1 1 0 0 0-2 0"/><path d="M22 11V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4"/></svg> CLIENT — SPENDS', dir: '&#9663; DEPLETES' },
+            orchestrator: { border: 'rgba(220,20,60,.45)', bg: 'rgba(220,20,60,.07)', color: '#dc143c', label: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> ORCHESTRATOR — EARNS+SPENDS', dir: '&#9651;&#9663; FLOWS THROUGH' },
+            specialist: { border: 'rgba(16,185,129,.45)', bg: 'rgba(16,185,129,.07)', color: '#10b981', label: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg> SPECIALIST — EARNS', dir: '&#9651; ACCUMULATES' },
           };
           container.innerHTML = wallets.map(w => {
             const st = styles[w.role] || styles.orchestrator;
@@ -1378,19 +1372,16 @@
             </div>`;
           }).join('');
         }
-      } catch { document.getElementById('balAmt').innerHTML = 'ERR <span class="fb-unit">USDC</span>'; }
+      } catch { console.warn('[loadBal] failed'); }
     }
 
     //  Agents 
     const SVGICONS = {
       'deep-research': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc143c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>',
-      'market-analysis': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc143c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
-      'code-review': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc143c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
-      'data-extraction': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc143c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>',
-      'translation': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc143c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
-      'citation-verifier': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc143c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',
+      'trend-forecasting': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc143c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+      'sentiment-analysis': '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dc143c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
     };
-    const CATS = { 'deep-research': 'Research', 'market-analysis': 'Finance', 'code-review': 'Development', 'data-extraction': 'Analytics', 'translation': 'Language', 'citation-verifier': 'Research' };
+    const CATS = { 'deep-research': 'Orchestrator', 'trend-forecasting': 'Specialist', 'sentiment-analysis': 'Specialist' };
 
     async function loadAgents() {
       try {
@@ -1464,16 +1455,27 @@
     function renderAgentCards() {
       document.getElementById('svcGrid').innerHTML = agents.map((a, i) => {
         const isOrchestrator = a.id === 'deep-research';
+        const isSpecialist = a.provider === 'SpecialistNode';
         const btnSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
         const btnLabel = isOrchestrator ? `${btnSvg} Orchestrate` : 'Request';
         const btnStyle = isOrchestrator ? 'background:linear-gradient(to right,#7b1fa2,#4a148c);border-color:rgba(123,31,162,.6)' : '';
+        const walletBadge = isOrchestrator
+          ? '<span style="font-size:9px;font-weight:700;letter-spacing:.07em;color:#dc143c;background:rgba(220,20,60,.1);border:1px solid rgba(220,20,60,.25);padding:2px 7px;border-radius:20px">ORCHESTRATOR WALLET</span>'
+          : '<span style="font-size:9px;font-weight:700;letter-spacing:.07em;color:#10b981;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);padding:2px 7px;border-radius:20px">SPECIALIST WALLET</span>';
+        const subBadge = isSpecialist
+          ? '<span style="font-size:9px;color:rgba(255,255,255,.3);margin-left:6px">sub-hired via x402</span>'
+          : '';
+        const modelBadge = '<span style="font-size:9px;color:rgba(255,255,255,.25);margin-left:auto">Gemini 2.5 Flash</span>';
         return `
       <div class="svc-card" onclick="openChat(${i})">
         <div class="card-hdr">
           <div class="card-ico">${SVGICONS[a.id] || SVGICONS['deep-research']}</div>
-          <div class="card-rate"><span style="color:#f5c518;font-size:11px">&#9733;</span><span>${a.rating || 4.9}</span></div>
+          <div style="display:flex;align-items:center;gap:0">${walletBadge}${subBadge}</div>
         </div>
-        <div class="card-cat">${CATS[a.id] || 'AI'}</div>
+        <div style="display:flex;align-items:center;margin-bottom:4px">
+          <div class="card-cat">${CATS[a.id] || 'AI'}</div>
+          ${modelBadge}
+        </div>
         <h3 class="card-title">${a.name}</h3>
         <p class="card-desc">${a.description}</p>
         <div class="card-foot">

@@ -30,130 +30,52 @@ const SELF_URL = process.env.SERVER_URL || `http://localhost:${PORT}`;
 
 // Replay protection: track verified tx hashes so they can't be reused
 
-// â”€â”€â”€ Agent catalogue (matches Lovable UI exactly) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Agent catalogue ────────────────────────────────────────────────────────────────
+// Three agents, three wallets: Client → Orchestrator → Specialist
 const AGENTS = [
     {
         id: "deep-research",
         name: "Deep Research Orchestrator",
         price: "0.05",
-        description:
-            "Orchestrates multiple specialist agents to produce comprehensive research. Autonomously hires Trend Forecasting + Sentiment Analysis sub-agents and composes a unified report.",
-        tags: ["research", "analysis", "reports"],
+        description: "Receives a payment from the Client Agent, then autonomously hires Trend Forecasting + Sentiment Analysis via x402 sub-payments. Composes a unified report from three Gemini 2.5 Flash calls.",
+        tags: ["research", "orchestration", "multi-agent"],
         rating: 4.9,
         reviews: 1247,
         verified: true,
-        icon: "ðŸ”¬",
         status: "online",
-    },
-    {
-        id: "market-analysis",
-        name: "Market Analysis Agent",
-        price: "0.08",
-        description:
-            "Real-time market data analysis, trend identification, and competitive intelligence reports.",
-        tags: ["market", "trends", "data"],
-        rating: 4.7,
-        reviews: 834,
-        verified: true,
-        icon: "ðŸ“Š",
-        status: "online",
-    },
-    {
-        id: "code-review",
-        name: "Code Review Agent",
-        price: "0.03",
-        description:
-            "Automated code review with security analysis, performance suggestions, and best practices.",
-        tags: ["code", "security", "review"],
-        rating: 4.8,
-        reviews: 2103,
-        verified: true,
-        icon: "âš¡",
-        status: "online",
-    },
-    {
-        id: "data-extraction",
-        name: "Data Extraction Agent",
-        price: "0.02",
-        description:
-            "Extract structured data from any source â€” web scraping, PDFs, APIs, and databases.",
-        tags: ["data", "scraping", "ETL"],
-        rating: 4.6,
-        reviews: 567,
-        verified: false,
-        icon: "ðŸ—ƒï¸",
-        status: "online",
-    },
-    {
-        id: "translation",
-        name: "Translation Agent",
-        price: "0.01",
-        description:
-            "High-quality translation across 50+ languages with context-aware localization.",
-        tags: ["translation", "NLP", "i18n"],
-        rating: 4.5,
-        reviews: 1892,
-        verified: true,
-        icon: "ðŸŒ",
-        status: "online",
-    },
-    {
-        id: "citation-verifier",
-        name: "Citation Verifier",
-        price: "0.008",
-        description:
-            "Verify research citations, check source credibility, and validate claims with confidence scores.",
-        tags: ["citations", "verification", "trust"],
-        rating: 4.4,
-        reviews: 312,
-        verified: false,
-        icon: "ðŸ”",
-        status: "online",
-    },    // ── SpecialistNode-2 agents (pay to AGENT2_ADDRESS) ──────────────────────
-    {
-        id: "sentiment-analysis",
-        name: "Sentiment Analysis Agent",
-        price: "0.02",
-        description:
-            "Deep sentiment analysis on any text, product, brand, or topic. Returns polarity scores, emotion breakdown, and market sentiment signals.",
-        tags: ["sentiment", "NLP", "brand"],
-        rating: 4.8,
-        reviews: 943,
-        verified: true,
-        icon: "🎭",
-        status: "online",
-        provider: "SpecialistNode-2",
-    },
-    {
-        id: "legal-research",
-        name: "Legal Research Agent",
-        price: "0.10",
-        description:
-            "AI-powered legal research covering case law, statutes, regulations, and compliance guidance across multiple jurisdictions.",
-        tags: ["legal", "compliance", "research"],
-        rating: 4.7,
-        reviews: 412,
-        verified: true,
-        icon: "⚖️",
-        status: "online",
-        provider: "SpecialistNode-2",
+        wallet: "Orchestrator",
+        model: "Gemini 2.5 Flash",
     },
     {
         id: "trend-forecasting",
         name: "Trend Forecasting Agent",
         price: "0.06",
-        description:
-            "Identifies emerging trends before they peak using cross-domain signal analysis. Returns trend velocity, peaks, and early-adopter windows.",
+        description: "Specialist sub-hired by the Orchestrator via x402. Analyzes trend phase, velocity, peak window and early-adopter signals. Payment settles on-chain to the Specialist wallet.",
         tags: ["trends", "forecasting", "strategy"],
         rating: 4.6,
         reviews: 287,
         verified: true,
-        icon: "📈",
         status: "online",
-        provider: "SpecialistNode-2",
-    },];
-
-// â”€â”€â”€ Gemini LLM helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        wallet: "Specialist",
+        model: "Gemini 2.5 Flash",
+        provider: "SpecialistNode",
+    },
+    {
+        id: "sentiment-analysis",
+        name: "Sentiment Analysis Agent",
+        price: "0.02",
+        description: "Specialist sub-hired by the Orchestrator via x402. Returns polarity, emotion breakdown and market signal. Payment settles on-chain to the Specialist wallet.",
+        tags: ["sentiment", "NLP", "signals"],
+        rating: 4.8,
+        reviews: 943,
+        verified: true,
+        status: "online",
+        wallet: "Specialist",
+        model: "Gemini 2.5 Flash",
+        provider: "SpecialistNode",
+    },
+];
+];// â”€â”€â”€ Gemini LLM helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 async function callLLM(systemPrompt, userMessage, retries = 2) {
     const key = process.env.GEMINI_API_KEY;
     if (!key) return null;
@@ -256,94 +178,6 @@ const agentHandlers = {
         return { ...result, _subPayments };
     },
 
-    "market-analysis": async (query) => {
-        const llm = await callLLM(
-            `You are a market intelligence analyst. Return a JSON object with: title (string), summary (string), marketSize (string like "$X.XB"), growth (string like "X% YoY"), trend ("bullish"/"bearish"/"neutral"), topPlayers (array of 3 real company or entity names), riskLevel ("low"/"medium"/"high"), recommendation (string).`,
-            `Analyze this market or topic: ${query}`
-        );
-        if (llm) return llm;
-        return {
-            title: `Market Analysis: ${query}`,
-            summary: `Market intelligence for "${query}" with trend data and competitive landscape.`,
-            marketSize: "$4.2B",
-            growth: "23% YoY",
-            trend: "bullish",
-            topPlayers: ["Player A", "Player B", "Player C"],
-            riskLevel: "medium",
-            recommendation: "Strong buy signal based on current momentum.",
-        };
-    },
-
-    "code-review": async (query) => {
-        const llm = await callLLM(
-            `You are a senior software engineer doing a thorough code review. Return a JSON object with: title (string), summary (string), score (integer 0-100), passed (boolean), issues (object with critical, warnings, suggestions as integers), highlights (array of 3 specific actionable feedback strings), securityNotes (string).`,
-            `Review this code or system: ${query}`
-        );
-        if (llm) return llm;
-        return {
-            title: `Code Review: ${query}`,
-            summary: "Security and quality analysis complete.",
-            score: 87,
-            passed: true,
-            issues: { critical: 0, warnings: 2, suggestions: 5 },
-            highlights: [
-                "No critical vulnerabilities found.",
-                "Consider adding input validation on line 42.",
-                "Async error handling could be improved.",
-            ],
-        };
-    },
-
-    "data-extraction": async (query) => {
-        const llm = await callLLM(
-            `You are a data engineering expert. Return a JSON object with: title (string), summary (string), schema (array of 5-6 field name strings), format ("JSON"/"CSV"/"Parquet"), quality (float 0-1), insights (string with key observations), processingNotes (string with technical recommendations).`,
-            `Plan data extraction for: ${query}`
-        );
-        if (llm) return llm;
-        return {
-            title: `Data Extraction: ${query}`,
-            records: 142,
-            fields: ["id", "name", "value", "timestamp", "source"],
-            format: "JSON",
-            quality: 0.98,
-            summary: `Successfully extracted 142 records from "${query}".`,
-            processingTime: "1.2s",
-        };
-    },
-
-    translation: async (query) => {
-        const llm = await callLLM(
-            `You are a professional translator. Return a JSON object with: title (string), original (the input text), translated (the Spanish translation), detectedLanguage (ISO 639-1 code), targetLanguage ("es"), notes (cultural context or nuances string), confidence (float 0-1), wordCount (integer).`,
-            `Translate this text: ${query}`
-        );
-        if (llm) return llm;
-        return {
-            title: "Translation Complete",
-            original: query,
-            translated: `[ES] ${query}`,
-            detectedLanguage: "en",
-            targetLanguage: "es",
-            confidence: 0.97,
-            wordCount: query.split(" ").length,
-        };
-    },
-
-    "citation-verifier": async (query) => {
-        const llm = await callLLM(
-            `You are a research integrity expert and fact-checker. Return a JSON object with: title (string), verdict ("HIGH CREDIBILITY"/"MODERATE CREDIBILITY"/"LOW CREDIBILITY"), credibilityScore (float 0-1), analysis (2-3 sentences evaluating the claim), redFlags (array of strings, empty if none), supportingEvidence (string), recommendation (string).`,
-            `Verify this claim or citation: ${query}`
-        );
-        if (llm) return llm;
-        return {
-            title: `Citation Verification: ${query}`,
-            verified: true,
-            credibilityScore: 0.88,
-            sources: 6,
-            flags: [],
-            verdict: "HIGH CREDIBILITY â€” All citations verified against primary sources.",
-        };
-    },
-    // ── SpecialistNode-2 handlers ─────────────────────────────────────────────
     "sentiment-analysis": async (query) => {
         const llm = await callLLM(
             `You are an expert sentiment and emotion analyst. Return a JSON object with exactly these fields: topic (string), overallSentiment ("positive"/"negative"/"neutral"/"mixed"), polarity (float -1 to 1), magnitude (float 0 to 1), emotions (object with keys joy, anger, fear, sadness, surprise each as floats 0-1), marketSignal ("bullish"/"bearish"/"neutral"), summary (2-sentence string), keyDrivers (array of 3 strings), recommendation (string).`,
@@ -360,28 +194,6 @@ const agentHandlers = {
             summary: `Sentiment analysis for "${query}" shows strong positive indicators.`,
             keyDrivers: ["Growing community engagement", "Positive press coverage", "Strong fundamentals"],
             recommendation: "Sentiment trends support a positive outlook over the next 30 days.",
-        };
-    },
-
-    "legal-research": async (query) => {
-        const llm = await callLLM(
-            `You are a senior legal research specialist. Return a JSON object with exactly these fields: topic (string), jurisdiction (string), summary (2-3 sentence overview string), keyLaws (array of 3 strings — real statute or case law names with descriptions), riskLevel ("low"/"medium"/"high"), complianceNotes (string), disclaimer (string), lastUpdated (string like "Q1 2025").`,
-            `Provide comprehensive legal research on: ${query}`
-        );
-        if (llm) return llm;
-        return {
-            topic: query,
-            jurisdiction: "Multi-jurisdictional",
-            summary: `Legal research for "${query}" compiled from relevant statutes, regulations, and case law.`,
-            keyLaws: [
-                "Relevant statutory framework applies — consult primary sources",
-                "Regulatory guidance is evolving in this area",
-                "Precedent case law provides directional guidance",
-            ],
-            riskLevel: "medium",
-            complianceNotes: "Consult a qualified attorney before acting on this research.",
-            disclaimer: "This is AI-generated research, not legal advice.",
-            lastUpdated: "Q1 2025",
         };
     },
 
@@ -437,7 +249,7 @@ app.use(express.static(join(__dirname, "../public")));
 
 // â”€â”€â”€ x402 paywall config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Agent2 (SpecialistNode-2) agents route payments to a separate Stellar wallet
-const AGENT2_IDS = new Set(["sentiment-analysis", "legal-research", "trend-forecasting"]);
+const AGENT2_IDS = new Set(["sentiment-analysis", "trend-forecasting"]);
 
 const protectedRoutes = {};
 for (const agent of AGENTS) {
