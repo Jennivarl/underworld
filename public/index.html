@@ -1382,13 +1382,17 @@
         const f = document.getElementById('actFeed');
         if (!txs.length) { f.innerHTML = '<div class="empty"><div class="empty-ico"></div><div class="empty-msg">No activity yet \u2014 make a request!</div></div>'; }
         else {
-          f.innerHTML = txs.slice().reverse().map(t => `
+          f.innerHTML = txs.slice().reverse().map(t => {
+            const isRealHash = t.id && !t.id.startsWith('tx_');
+            const explorerUrl = `https://stellar.expert/explorer/testnet/tx/${t.id}`;
+            return `
       <div class="act-item"><div class="act-row">
         <div class="act-agents"><div class="badge badge-from">Buyer</div><span style="color:rgba(255,255,255,.4)">&#8594;</span><div class="badge badge-to">${t.agent}</div></div>
         <div class="act-svc">${t.query ? (t.query.slice(0, 30) + (t.query.length > 30 ? '\u2026' : '')) : 'Request'}</div>
         <div class="act-amt"><div class="amt-val">${t.amount} ${t.currency || 'USDC'}</div><div class="amt-time">${new Date(t.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div>
-        <span style="color:#00f5a0;font-size:20px">&#10003;</span>
-      </div></div>`).join('');
+        ${isRealHash ? `<a href="${explorerUrl}" target="_blank" rel="noopener" title="View on Stellar Expert" style="color:#00f5a0;font-size:18px;text-decoration:none">&#10138;</a>` : `<span style="color:#00f5a0;font-size:20px">&#10003;</span>`}
+      </div></div>`;
+          }).join('');
         }
         const vol = txs.reduce((s, t) => s + parseFloat(t.amount || 0), 0);
         document.getElementById('stTx').textContent = txs.length;
@@ -1403,14 +1407,21 @@
       try {
         const txs = await fetch(API + '/api/transactions').then(r => r.json());
         if (!txs.length) { w.innerHTML = '<div class="empty"><div class="empty-ico"></div><div class="empty-msg">No transactions yet</div></div>'; return }
-        w.innerHTML = txs.slice().reverse().map(t => `
+        w.innerHTML = txs.slice().reverse().map(t => {
+          const isRealHash = t.id && !t.id.startsWith('tx_');
+          const explorerUrl = `https://stellar.expert/explorer/testnet/tx/${t.id}`;
+          const hashDisplay = isRealHash
+            ? `<a href="${explorerUrl}" target="_blank" rel="noopener" class="tx-hash" style="color:#dc143c;text-decoration:none" title="${t.id}">${t.id.slice(0, 8).toUpperCase()}...${t.id.slice(-6).toUpperCase()} ↗</a>`
+            : `<span class="tx-hash" title="${t.id || ''}">${(t.id || 'tx').slice(-8).toUpperCase()}</span>`;
+          return `
       <div class="tx-card"><div class="tx-inner">
         <div class="tx-left">
           <div class="tx-name">${t.agent} <span class="status-pill"> Completed</span></div>
-          <div class="tx-meta"><span>${new Date(t.timestamp).toLocaleString()}</span><span class="tx-hash" title="${t.id || ''}">${(t.id || 'tx').slice(-8).toUpperCase()}</span></div>
+          <div class="tx-meta"><span>${new Date(t.timestamp).toLocaleString()}</span>${hashDisplay}</div>
         </div>
         <div class="tx-right"><div class="tx-amt">${t.amount} USDC</div><div class="tx-net">on Stellar</div></div>
-      </div></div>`).join('');
+      </div></div>`;
+        }).join('');
         const vol = txs.reduce((s, t) => s + parseFloat(t.amount || 0), 0);
         document.getElementById('hSpent').textContent = vol.toFixed(2) + ' USDC';
         document.getElementById('hCount').textContent = txs.length;
@@ -1473,8 +1484,17 @@
         rm(idPay);
         const idOk = addPayCard('pay-ok', `<div class="pay-ico"></div><div class="pay-info"><div class="pay-title">Payment Successful</div><div class="pay-desc"> Paid ${selAgent.price} USDC on Stellar</div></div>`);
 
-        await delay(1200);
+        await delay(900);
         rm(idOk);
+
+        // Step 4b: Show real Stellar tx hash if available
+        if (data._txHash) {
+          const explorerUrl = `https://stellar.expert/explorer/testnet/tx/${data._txHash}`;
+          const shortHash = data._txHash.slice(0, 10) + '...' + data._txHash.slice(-8);
+          const idTx = addPayCard('pay-ok', `<div class="pay-ico"></div><div class="pay-info"><div class="pay-title">Blockchain Confirmed <span class="pay-tag">STELLAR</span></div><div class="pay-desc" style="font-family:monospace;font-size:11px">${shortHash}</div></div><div class="pay-right"><a href="${explorerUrl}" target="_blank" rel="noopener" style="font-size:11px;color:#dc143c;text-decoration:none;border:1px solid rgba(220,20,60,.4);padding:4px 10px;border-radius:20px;white-space:nowrap">View ↗</a></div>`);
+          await delay(2500);
+          rm(idTx);
+        }
 
         // Step 5: Executing
         const idExec = addPayCard('pay-exec', `<div class="pay-ico"><div class="spinner"></div></div><div class="pay-info"><div class="pay-title">Agent Processing</div><div class="pay-desc">Generating your research report...</div></div>`);

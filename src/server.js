@@ -367,18 +367,19 @@ const agentHandlers = {
 // â”€â”€â”€ In-memory transaction log â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const transactions = [];
 
-function logTransaction({ agentId, query, buyerAddress }) {
+function logTransaction({ agentId, query, buyerAddress, txHash }) {
     const agent = AGENTS.find((a) => a.id === agentId);
     if (!agent) return;
+    const isAgent2 = AGENT2_IDS.has(agentId);
     transactions.unshift({
-        id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        id: txHash || `tx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         agent: agent.name,
         agentId: agent.id,
         amount: agent.price,
         currency: "USDC",
         query,
         buyerAddress: buyerAddress || "unknown",
-        sellerAddress: SELLER_ADDRESS,
+        sellerAddress: isAgent2 ? AGENT2_ADDRESS : SELLER_ADDRESS,
         status: "completed",
         timestamp: new Date().toISOString(),
     });
@@ -426,9 +427,6 @@ for (const agent of AGENTS) {
 
         const handler = agentHandlers[agent.id];
         const result = await handler(query);
-
-        // Log the settled transaction
-        logTransaction({ agentId: agent.id, query, buyerAddress: req.headers["x-payment-sender"] });
 
         res.json({
             success: true,
@@ -537,6 +535,13 @@ app.post("/api/request/:agentId", async (req, res) => {
     try {
         const { buyFromAgent } = await import("./client.js");
         const result = await buyFromAgent(agentId, query, SELF_URL);
+        // Log with real Stellar tx hash from x402 PAYMENT-RESPONSE header
+        logTransaction({
+            agentId,
+            query,
+            buyerAddress: result._buyer,
+            txHash: result._txHash,
+        });
         res.json(result);
     } catch (err) {
         console.error(`[Server] /api/request/${agentId} error:`, err.message);

@@ -69,9 +69,20 @@ export async function buyFromAgent(agentId, query = "", serverUrl = SERVER_URL) 
         throw new Error(`Server returned ${response.status}: ${errText}`);
     }
 
+    // Extract real Stellar transaction hash from x402 PAYMENT-RESPONSE header
+    let _txHash = null;
+    const paymentResponse = response.headers.get("payment-response");
+    if (paymentResponse) {
+        try {
+            const decoded = JSON.parse(Buffer.from(paymentResponse, "base64").toString("utf8"));
+            _txHash = decoded.transaction || null;
+        } catch { /* header absent or not parseable */ }
+    }
+
     console.log(`[Buyer] ✓ Paid and received (status ${response.status})`);
+    if (_txHash) console.log(`[Buyer] Stellar tx: ${_txHash}`);
     const result = await response.json();
-    return { ...result, _buyer: signer.address };
+    return { ...result, _buyer: signer.address, _txHash };
 }
 
 // ── Standalone CLI: node src/client.js <agentId> "<query>" ────────────────
