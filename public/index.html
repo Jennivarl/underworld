@@ -1163,11 +1163,10 @@
 
         <!-- Auto-scheduler banner -->
         <div id="autoBanner"
-          style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:11px 16px;background:rgba(107,114,128,.07);border:1px solid rgba(107,114,128,.3);border-radius:12px">
-          <span style="width:8px;height:8px;border-radius:50%;background:#6b7280;flex-shrink:0"></span>
-          <span style="font-size:12px;color:#9ca3af;font-weight:700;letter-spacing:.07em">AUTO-RESEARCH PAUSED</span>
-          <span style="font-size:11px;color:rgba(255,255,255,.3);margin-left:auto">Set AUTO_RESEARCH=true in .env to
-            enable autonomous cycling</span>
+          style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:11px 16px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.3);border-radius:12px">
+          <span style="width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0;animation:pulse 1.5s ease-in-out infinite"></span>
+          <span style="font-size:12px;color:#f59e0b;font-weight:700;letter-spacing:.07em">AUTO-RESEARCH ACTIVE</span>
+          <span style="font-size:11px;color:rgba(255,255,255,.4);margin-left:auto">Client Agent fires autonomously every 60s — zero human trigger</span>
         </div>
 
         <!-- Live agent economy panel -->
@@ -1409,7 +1408,11 @@
             const explorerUrl = `https://stellar.expert/explorer/testnet/tx/${t.id}`;
             return `
       <div class="act-item"><div class="act-row">
-        <div class="act-agents">${isAuto ? '<div class="badge" style="background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.5);color:#f59e0b"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg> AUTO</div>' : '<div class="badge badge-from">Buyer</div>'}<span style="color:rgba(255,255,255,.4)">&#8594;</span><div class="badge badge-to">${t.agent}</div></div>
+        <div class="act-agents">${
+            t.senderRole === 'orchestrator' ? '<div class="badge" style="background:rgba(220,20,60,.15);border-color:rgba(220,20,60,.4);color:#dc143c">Orchestrator</div>'
+            : t.senderRole === 'auto-client' ? '<div class="badge" style="background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.5);color:#f59e0b"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg> AUTO</div>'
+            : '<div class="badge badge-from">Client Agent</div>'
+          }<span style="color:rgba(255,255,255,.4)">&#8594;</span><div class="badge badge-to">${t.agent}</div></div>
         <div class="act-svc">${displayQuery.slice(0, 32)}${displayQuery.length > 32 ? '\u2026' : ''}</div>
         <div class="act-amt"><div class="amt-val">${t.amount} ${t.currency || 'USDC'}</div><div class="amt-time">${new Date(t.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div>
         ${isRealHash ? `<a href="${explorerUrl}" target="_blank" rel="noopener" title="View on Stellar Expert" style="color:#00f5a0;font-size:18px;text-decoration:none">&#10138;</a>` : `<span style="color:#00f5a0;font-size:20px">&#10003;</span>`}
@@ -1440,7 +1443,11 @@
           return `
       <div class="tx-card"><div class="tx-inner">
         <div class="tx-left">
-          <div class="tx-name">${t.agent} ${isAuto ? '<span class="status-pill" style="background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.4);color:#f59e0b"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg> AUTO</span>' : '<span class="status-pill"> Completed</span>'}</div>
+          <div class="tx-name">${t.agent} ${
+            t.senderRole === 'orchestrator' ? '<span class="status-pill" style="background:rgba(220,20,60,.15);border-color:rgba(220,20,60,.4);color:#dc143c">sub-payment</span>'
+            : t.senderRole === 'auto-client' ? '<span class="status-pill" style="background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.4);color:#f59e0b"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg> AUTO</span>'
+            : '<span class="status-pill">Completed</span>'
+          }</div>
           <div class="tx-meta"><span title="${displayQuery}">${displayQuery.slice(0, 36)}${displayQuery.length > 36 ? '…' : ''}</span>${hashDisplay}</div>
         </div>
         <div class="tx-right"><div class="tx-amt">${t.amount} USDC</div><div class="tx-net">on Stellar</div></div>

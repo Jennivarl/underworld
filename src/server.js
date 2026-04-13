@@ -224,6 +224,10 @@ function logTransaction({ agentId, query, buyerAddress, txHash }) {
     const agent = AGENTS.find((a) => a.id === agentId);
     if (!agent) return;
     const isAgent2 = AGENT2_IDS.has(agentId);
+    // Determine who sent this payment so the UI can label it correctly
+    const senderRole = buyerAddress === SELLER_ADDRESS ? "orchestrator"
+        : query?.startsWith("[AUTO]") ? "auto-client"
+        : "client";
     transactions.unshift({
         id: txHash || `tx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         agent: agent.name,
@@ -233,6 +237,7 @@ function logTransaction({ agentId, query, buyerAddress, txHash }) {
         query,
         buyerAddress: buyerAddress || "unknown",
         sellerAddress: isAgent2 ? AGENT2_ADDRESS : SELLER_ADDRESS,
+        senderRole,
         status: "completed",
         timestamp: new Date().toISOString(),
     });
@@ -466,13 +471,12 @@ async function _runAutoResearch() {
         console.warn(`[AutoAgent 🤖] ✗ ${e.message}`);
     }
 }
-// First fires 40s after startup (gives server time to warm up), then every 90s
-// ── PAUSED: set AUTO_RESEARCH=true in .env to enable ──
-if (process.env.AUTO_RESEARCH === "true") {
-    setTimeout(() => { _runAutoResearch(); setInterval(_runAutoResearch, 90_000); }, 40_000);
-    console.log("[AutoAgent] Scheduler ENABLED — fires in 40s then every 90s");
+// Scheduler ON by default — set AUTO_RESEARCH=false in .env to disable
+if (process.env.AUTO_RESEARCH !== "false") {
+    setTimeout(() => { _runAutoResearch(); setInterval(_runAutoResearch, 60_000); }, 40_000);
+    console.log("[AutoAgent] Scheduler ENABLED — fires in 40s then every 60s");
 } else {
-    console.log("[AutoAgent] Scheduler PAUSED — set AUTO_RESEARCH=true in .env to enable");
+    console.log("[AutoAgent] Scheduler DISABLED — set AUTO_RESEARCH=false to keep disabled");
 }
 // ─── Start ─────────────────────────────────────────────────────────────────────
 app.listen(Number(PORT), () => {
