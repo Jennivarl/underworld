@@ -20,10 +20,10 @@ An **autonomous scheduler** fires every 60 seconds to prove the economy runs wit
 Client Agent (Buyer wallet)
     │
     │─── POST /protected/deep-research ──→ 402 Payment Required
-    │─── X-PAYMENT header (USDC, Stellar) ──→ Facilitator verifies ──→ ✓
-    │←── 200 OK  [TX 1 confirmed]
+    │─── X-PAYMENT header (0.10 USDC, Stellar) ──→ Facilitator verifies ──→ ✓
+    │←── 200 OK  [TX 1 confirmed — Orchestrator earns $0.10]
     │
-    └── Orchestrator Agent (earns USDC → spends USDC)
+    └── Orchestrator Agent (earns $0.10 → spends $0.08 → nets $0.02 profit)
             │
             ├─── POST /protected/trend-forecasting ──→ 402 ──→ pays with SELLER keypair
             │←── 200 OK  [TX 2 confirmed]
@@ -38,9 +38,9 @@ Client Agent (Buyer wallet)
 
 | Role | Agent | Wallet | Behaviour |
 |------|-------|--------|-----------|
-| Client Agent | `deep-research` (orchestrates) | `BUYER_*` keys | Sends query → pays Orchestrator |
-| Orchestrator | `deep-research` handler in server | `SELLER_*` keys | Receives payment → earns USDC → hires specialists |
-| Specialist × 2 | `trend-forecasting`, `sentiment-analysis` | `AGENT2_*` keys | Receive sub-payments → return AI reports |
+| Client Agent | `deep-research` (orchestrates) | `BUYER_*` keys | Sends query → pays $0.10 to Orchestrator |
+| Orchestrator | `deep-research` handler in server | `SELLER_*` keys | Earns $0.10 → pays $0.06 + $0.02 to specialists → nets $0.02 |
+| Specialist × 2 | `trend-forecasting` ($0.06), `sentiment-analysis` ($0.02) | each their own keys | Receive sub-payments → return AI reports |
 
 All three AI handlers are powered by **Gemini 2.5 Flash** with different system prompts.
 

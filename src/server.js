@@ -37,8 +37,8 @@ const AGENTS = [
     {
         id: "deep-research",
         name: "Deep Research Orchestrator",
-        price: "0.05",
-        description: "Receives a payment from the Client Agent, then autonomously hires Trend Forecasting + Sentiment Analysis via x402 sub-payments. Composes a unified report from three Gemini 2.5 Flash calls.",
+        price: "0.10",
+        description: "Receives a payment from the Client Agent, then autonomously hires Trend Forecasting + Sentiment Analysis via x402 sub-payments. Earns $0.10, spends $0.08 on sub-agents, nets $0.02 profit. Composes a unified report from three Gemini 2.5 Flash calls.",
         tags: ["research", "orchestration", "multi-agent"],
         rating: 4.9,
         reviews: 1247,
