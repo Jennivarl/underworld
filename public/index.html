@@ -1179,9 +1179,6 @@
               style="height:72px;background:rgba(255,255,255,.03);border-radius:12px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite">
             </div>
           </div>
-          <div style="text-align:right;margin-top:8px">
-            <button id="drainBtn" onclick="drainAgentWallets(this)" style="padding:4px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(255,255,255,.45);font-size:10px;font-weight:700;letter-spacing:.06em;cursor:pointer">↺ DRAIN AGENT WALLETS</button>
-          </div>
         </div>
         <div class="svc-grid" id="svcGrid">
           <div class="empty">
@@ -1342,23 +1339,6 @@
       btn.style.background    = `rgba(${rgb},.1)`;
       btn.style.color         = color;
       btn.textContent         = _schedulerPaused ? '▶ RESUME' : '⏸ PAUSE';
-    }
-
-    // ── Drain agent wallets ────────────────────────────────────────────────────
-    async function drainAgentWallets(btn) {
-      const orig = btn.textContent;
-      btn.textContent = 'Draining...';
-      btn.disabled = true;
-      try {
-        const res = await fetch(API + '/api/drain-agents', { method: 'POST' }).then(r => r.json());
-        const drained = res.results?.filter(r => r.drained).map(r => r.name).join(', ') || 'none';
-        btn.textContent = drained !== 'none' ? `✓ Drained: ${drained}` : '✓ Already empty';
-        setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 3000);
-        loadBal();
-      } catch {
-        btn.textContent = '✗ Error';
-        setTimeout(() => { btn.textContent = orig; btn.disabled = false; }, 2000);
-      }
     }
 
     //  Balance 
