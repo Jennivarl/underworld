@@ -1,7 +1,7 @@
 ﻿import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import { Horizon } from "@stellar/stellar-sdk";
+import { Horizon, Keypair, TransactionBuilder, Networks, Asset, Operation, BASE_FEE } from "@stellar/stellar-sdk";
 import { paymentMiddlewareFromConfig } from "@x402/express";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
@@ -28,6 +28,8 @@ const AGENT3_ADDRESS = process.env.AGENT3_PUBLIC_KEY;
 const SELF_URL = process.env.SERVER_URL || `http://localhost:${PORT}`;
 
 // USDC on Stellar testnet (Circle)
+const USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+const USDC = new Asset("USDC", USDC_ISSUER);
 
 // Replay protection: track verified tx hashes so they can't be reused
 
@@ -471,7 +473,9 @@ const AUTO_TOPICS = [
     "Agent swarms and emergent economic behavior",
 ];
 let _autoCount = 0;
+let _schedulerPaused = false;
 async function _runAutoResearch() {
+    if (_schedulerPaused) { console.log('[AutoAgent] Scheduler paused — skipping'); return; }
     const topic = AUTO_TOPICS[_autoCount % AUTO_TOPICS.length];
     _autoCount++;
     console.log(`\n[AutoAgent 🤖] Autonomous request #${_autoCount}: "${topic}"`);
@@ -490,6 +494,59 @@ if (process.env.AUTO_RESEARCH !== "false") {
 } else {
     console.log("[AutoAgent] Scheduler DISABLED — set AUTO_RESEARCH=false to keep disabled");
 }
+// Scheduler pause / resume
+app.post("/api/scheduler/pause", (_req, res) => {
+    _schedulerPaused = true;
+    console.log("[AutoAgent] Scheduler PAUSED by UI");
+    res.json({ paused: true });
+});
+app.post("/api/scheduler/resume", (_req, res) => {
+    _schedulerPaused = false;
+    console.log("[AutoAgent] Scheduler RESUMED by UI");
+    res.json({ paused: false });
+});
+
+// Drain all USDC from agent wallets back to client wallet
+app.post("/api/drain-agents", async (_req, res) => {
+    const horizon = new Horizon.Server(HORIZON_URL);
+    const agentWallets = [
+        { name: "Orchestrator", address: SELLER_ADDRESS, secretKey: SELLER_PRIVATE_KEY },
+        { name: "Trend Specialist", address: AGENT2_ADDRESS, secretKey: process.env.AGENT2_PRIVATE_KEY },
+        { name: "Sentiment Specialist", address: AGENT3_ADDRESS, secretKey: process.env.AGENT3_PRIVATE_KEY },
+    ];
+    const results = [];
+    for (const wallet of agentWallets) {
+        if (!wallet.address || !wallet.secretKey) {
+            results.push({ name: wallet.name, skipped: true, reason: "no keys" });
+            continue;
+        }
+        try {
+            const account = await horizon.loadAccount(wallet.address);
+            const usdcBal = account.balances.find(
+                (b) => b.asset_type !== "native" && b.asset_code === "USDC"
+            )?.balance;
+            const amount = parseFloat(usdcBal || "0");
+            if (amount < 0.0001) {
+                results.push({ name: wallet.name, skipped: true, reason: "zero balance" });
+                continue;
+            }
+            const keypair = Keypair.fromSecret(wallet.secretKey);
+            const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+                .addOperation(Operation.payment({ destination: BUYER_PUBLIC_KEY, asset: USDC, amount: amount.toFixed(7) }))
+                .setTimeout(30)
+                .build();
+            tx.sign(keypair);
+            const submitted = await horizon.submitTransaction(tx);
+            console.log(`[DrainAgents] Drained ${amount.toFixed(7)} USDC from ${wallet.name} → BUYER`);
+            results.push({ name: wallet.name, drained: amount.toFixed(7), txHash: submitted.hash });
+        } catch (e) {
+            console.error(`[DrainAgents] Error draining ${wallet.name}:`, e.message);
+            results.push({ name: wallet.name, error: e.message });
+        }
+    }
+    res.json({ success: true, results });
+});
+
 // ─── Start ─────────────────────────────────────────────────────────────────────
 app.listen(Number(PORT), () => {
     console.log(`
