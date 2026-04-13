@@ -1172,14 +1172,23 @@
       <div id="tab-marketplace" class="tab active">
         <div class="space-hero"><img src="space-hero.png" alt="Space"></div>
         <h2 class="pg-title">Research Marketplace</h2>
-        <p class="pg-sub">Browse and request services from autonomous AI agents Stellar x402</p>
-        <div
-          style="display:flex;align-items:center;gap:10px;margin-bottom:20px;padding:11px 16px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.3);border-radius:12px">
-          <span
-            style="width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0;animation:pulse 1.5s ease-in-out infinite"></span>
-          <span style="font-size:12px;color:#f59e0b;font-weight:700;letter-spacing:.07em">AUTO-RESEARCH ACTIVE</span>
-          <span style="font-size:11px;color:rgba(255,255,255,.4);margin-left:auto">Autonomous client fires every ~90s —
-            no human trigger</span>
+        <p class="pg-sub">Browse and request services from autonomous AI agents on Stellar x402</p>
+
+        <!-- Auto-scheduler banner -->
+        <div id="autoBanner" style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:11px 16px;background:rgba(107,114,128,.07);border:1px solid rgba(107,114,128,.3);border-radius:12px">
+          <span style="width:8px;height:8px;border-radius:50%;background:#6b7280;flex-shrink:0"></span>
+          <span style="font-size:12px;color:#9ca3af;font-weight:700;letter-spacing:.07em">AUTO-RESEARCH PAUSED</span>
+          <span style="font-size:11px;color:rgba(255,255,255,.3);margin-left:auto">Set AUTO_RESEARCH=true in .env to enable autonomous cycling</span>
+        </div>
+
+        <!-- Live agent economy panel -->
+        <div style="margin-bottom:24px">
+          <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.3);text-transform:uppercase;margin-bottom:12px">Live Agent Economy</div>
+          <div id="walletEconomy" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+            <div style="height:80px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite"></div>
+            <div style="height:80px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite"></div>
+            <div style="height:80px;background:rgba(255,255,255,.03);border-radius:10px;border:1px solid rgba(255,255,255,.07);animation:pulse 2s ease-in-out infinite"></div>
+          </div>
         </div>
         <div class="svc-grid" id="svcGrid">
           <div class="empty">
@@ -1255,7 +1264,7 @@
           <div class="set-row"><span class="set-k">Status</span><span class="set-v"><span class="status-pill">
                 LIVE</span></span></div>
         </div>
-        <div id="sellers-container"></div>
+        <div id="sellers-container" style="display:none"></div>
         <div class="set-sec">
           <div class="set-head">Compatible Wallets</div>
           <div class="set-row"><span class="set-k">Supported</span><span class="set-v">Freighter Albedo Hana HOT
@@ -1313,7 +1322,6 @@
       el.classList.add('active');
       if (id === 'activity') loadActivity();
       if (id === 'history') loadHistory();
-      if (id === 'settings') loadBal();
     }
 
     //  Balance 
@@ -1324,12 +1332,34 @@
         const b = parseFloat(orchestrator?.balance || 0).toFixed(2);
         document.getElementById('balAmt').innerHTML = b + ' <span class="fb-unit">USDC</span>';
 
+        // Render economy cards on Marketplace page
+        const eco = document.getElementById('walletEconomy');
+        if (eco) {
+          const styles = {
+            client:       { border: 'rgba(245,158,11,.4)',  bg: 'rgba(245,158,11,.06)',  color: '#f59e0b', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 14a1 1 0 1 0 2 0 1 1 0 0 0-2 0"/><path d="M22 11V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4"/></svg>', arrow: '&#9663; SPENDS' },
+            orchestrator: { border: 'rgba(220,20,60,.4)',   bg: 'rgba(220,20,60,.06)',   color: '#dc143c', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>', arrow: '&#9651;&#9663; ROUTES' },
+            specialist:   { border: 'rgba(16,185,129,.4)',  bg: 'rgba(16,185,129,.06)',  color: '#10b981', icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>', arrow: '&#9651; EARNS' },
+          };
+          eco.innerHTML = wallets.map(w => {
+            const st = styles[w.role] || styles.orchestrator;
+            return `<div style="padding:12px 14px;background:${st.bg};border:1px solid ${st.border};border-radius:10px">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
+                <span style="color:${st.color}">${st.icon}</span>
+                <span style="font-size:10px;font-weight:700;color:${st.color};letter-spacing:.06em">${w.name.toUpperCase()}</span>
+              </div>
+              <div style="font-size:22px;font-weight:800;color:${st.color};letter-spacing:-.5px">${parseFloat(w.balance).toFixed(4)}</div>
+              <div style="font-size:9px;color:rgba(255,255,255,.3);letter-spacing:.07em;margin-top:2px">${st.arrow} &nbsp;&bull;&nbsp; USDC</div>
+            </div>`;
+          }).join('');
+        }
+
+        // Keep hidden Settings container in sync too
         const container = document.getElementById('sellers-container');
         if (container) {
           const styles = {
-            client: { border: 'rgba(245,158,11,.45)', bg: 'rgba(245,158,11,.07)', color: '#f59e0b', label: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 14a1 1 0 1 0 2 0 1 1 0 0 0-2 0"/><path d="M22 11V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4"/></svg> CLIENT — SPENDS', dir: '&#9663; DEPLETES' },
-            orchestrator: { border: 'rgba(220,20,60,.45)', bg: 'rgba(220,20,60,.07)', color: '#dc143c', label: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> ORCHESTRATOR — EARNS+SPENDS', dir: '&#9651;&#9663; FLOWS THROUGH' },
-            specialist: { border: 'rgba(16,185,129,.45)', bg: 'rgba(16,185,129,.07)', color: '#10b981', label: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg> SPECIALIST — EARNS', dir: '&#9651; ACCUMULATES' },
+            client:       { border: 'rgba(245,158,11,.45)', bg: 'rgba(245,158,11,.07)', color: '#f59e0b', label: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 14a1 1 0 1 0 2 0 1 1 0 0 0-2 0"/><path d="M22 11V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4"/></svg> CLIENT — SPENDS', dir: '&#9663; DEPLETES' },
+            orchestrator: { border: 'rgba(220,20,60,.45)',  bg: 'rgba(220,20,60,.07)',  color: '#dc143c', label: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> ORCHESTRATOR — EARNS+SPENDS', dir: '&#9651;&#9663; FLOWS THROUGH' },
+            specialist:   { border: 'rgba(16,185,129,.45)', bg: 'rgba(16,185,129,.07)', color: '#10b981', label: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg> SPECIALIST — EARNS', dir: '&#9651; ACCUMULATES' },
           };
           container.innerHTML = wallets.map(w => {
             const st = styles[w.role] || styles.orchestrator;

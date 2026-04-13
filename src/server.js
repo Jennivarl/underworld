@@ -564,24 +564,24 @@ app.get("/api/wallets", async (_req, res) => {
     res.json([
         {
             role: "client",
-            name: "Autonomous Client",
+            name: "Client Agent",
             address: BUYER_PUBLIC_KEY,
             balance: buyerBal,
-            note: "Auto-requests research via x402 — pays with no human trigger",
+            note: "AI agent that autonomously purchases research. Keypair in .env — no human wallet.",
         },
         {
             role: "orchestrator",
-            name: "MainNode Orchestrator",
+            name: "Orchestrator Agent",
             address: SELLER_ADDRESS,
             balance: sellerBal,
-            note: "Earns from client, re-spends hiring sub-agents",
+            note: "Earns USDC from Client, re-spends hiring Specialist sub-agents via x402.",
         },
         {
             role: "specialist",
-            name: "SpecialistNode-2",
+            name: "Specialist Agent",
             address: AGENT2_ADDRESS,
             balance: agent2Bal,
-            note: "Earns USDC from orchestrator sub-payments",
+            note: "Earns USDC from Orchestrator for Trend Forecasting + Sentiment Analysis.",
         },
     ]);
 });
@@ -655,7 +655,13 @@ async function _runAutoResearch() {
     }
 }
 // First fires 40s after startup (gives server time to warm up), then every 90s
-setTimeout(() => { _runAutoResearch(); setInterval(_runAutoResearch, 90_000); }, 40_000);
+// ── PAUSED: set AUTO_RESEARCH=true in .env to enable ──
+if (process.env.AUTO_RESEARCH === "true") {
+    setTimeout(() => { _runAutoResearch(); setInterval(_runAutoResearch, 90_000); }, 40_000);
+    console.log("[AutoAgent] Scheduler ENABLED — fires in 40s then every 90s");
+} else {
+    console.log("[AutoAgent] Scheduler PAUSED — set AUTO_RESEARCH=true in .env to enable");
+}
 // ─── Start ─────────────────────────────────────────────────────────────────────
 app.listen(Number(PORT), () => {
     console.log(`
