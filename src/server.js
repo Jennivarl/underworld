@@ -20,6 +20,7 @@ const FACILITATOR_URL =
     process.env.FACILITATOR_URL || "https://www.x402.org/facilitator";
 const SELLER_ADDRESS = process.env.SELLER_PUBLIC_KEY;
 const SELLER_PRIVATE_KEY = process.env.SELLER_PRIVATE_KEY;
+const BUYER_PUBLIC_KEY  = process.env.BUYER_PUBLIC_KEY;
 const HORIZON_URL =
     process.env.HORIZON_URL || "https://horizon-testnet.stellar.org";
 const AGENT2_ADDRESS = process.env.AGENT2_PUBLIC_KEY;
@@ -543,6 +544,48 @@ app.get("/api/sellers", async (_req, res) => {
     ]);
 });
 
+// All three wallet balances: client + orchestrator + specialist
+app.get("/api/wallets", async (_req, res) => {
+    const horizon = new Horizon.Server(HORIZON_URL);
+    async function getBal(address) {
+        if (!address) return "0.00";
+        try {
+            const account = await horizon.loadAccount(address);
+            return account.balances.find(
+                (b) => b.asset_type !== "native" && b.asset_code === "USDC"
+            )?.balance || "0.0000000";
+        } catch { return "0.00"; }
+    }
+    const [buyerBal, sellerBal, agent2Bal] = await Promise.all([
+        getBal(BUYER_PUBLIC_KEY),
+        getBal(SELLER_ADDRESS),
+        getBal(AGENT2_ADDRESS),
+    ]);
+    res.json([
+        {
+            role: "client",
+            name: "Autonomous Client",
+            address: BUYER_PUBLIC_KEY,
+            balance: buyerBal,
+            note: "Auto-requests research via x402 — pays with no human trigger",
+        },
+        {
+            role: "orchestrator",
+            name: "MainNode Orchestrator",
+            address: SELLER_ADDRESS,
+            balance: sellerBal,
+            note: "Earns from client, re-spends hiring sub-agents",
+        },
+        {
+            role: "specialist",
+            name: "SpecialistNode-2",
+            address: AGENT2_ADDRESS,
+            balance: agent2Bal,
+            note: "Earns USDC from orchestrator sub-payments",
+        },
+    ]);
+});
+
 // Transaction history
 app.get("/api/transactions", (_req, res) => res.json(transactions));
 
@@ -588,7 +631,31 @@ app.post("/api/request/:agentId", async (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
-
+// ─── Autonomous research scheduler ────────────────────────────────────────
+const AUTO_TOPICS = [
+    "AI agents in decentralized finance",
+    "Stellar blockchain adoption 2025",
+    "Autonomous payment protocols and Web3",
+    "Machine-to-machine commerce on blockchain",
+    "Real-time settlement Layer 1 networks",
+    "AI inference markets and tokenized compute",
+    "Agent swarms and emergent economic behavior",
+];
+let _autoCount = 0;
+async function _runAutoResearch() {
+    const topic = AUTO_TOPICS[_autoCount % AUTO_TOPICS.length];
+    _autoCount++;
+    console.log(`\n[AutoAgent 🤖] Autonomous request #${_autoCount}: "${topic}"`);
+    try {
+        const { buyFromAgent } = await import("./client.js");
+        const result = await buyFromAgent("deep-research", `[AUTO] ${topic}`, SELF_URL);
+        console.log(`[AutoAgent 🤖] ✓ txHash=${result._txHash} subPayments=${result._subPayments?.length ?? 0}`);
+    } catch (e) {
+        console.warn(`[AutoAgent 🤖] ✗ ${e.message}`);
+    }
+}
+// First fires 40s after startup (gives server time to warm up), then every 90s
+setTimeout(() => { _runAutoResearch(); setInterval(_runAutoResearch, 90_000); }, 40_000);
 // ─── Start ─────────────────────────────────────────────────────────────────────
 app.listen(Number(PORT), () => {
     console.log(`

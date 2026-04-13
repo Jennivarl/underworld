@@ -1074,6 +1074,11 @@
       }
     }
 
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1) }
+      50%       { opacity: .4; transform: scale(1.4) }
+    }
+
     @keyframes spin {
       to {
         transform: rotate(360deg)
@@ -1159,6 +1164,11 @@
         <div class="space-hero"><img src="space-hero.png" alt="Space"></div>
         <h2 class="pg-title">Research Marketplace</h2>
         <p class="pg-sub">Browse and request services from autonomous AI agents Stellar x402</p>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;padding:11px 16px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.3);border-radius:12px">
+          <span style="width:8px;height:8px;border-radius:50%;background:#f59e0b;flex-shrink:0;animation:pulse 1.5s ease-in-out infinite"></span>
+          <span style="font-size:12px;color:#f59e0b;font-weight:700;letter-spacing:.07em">AUTO-RESEARCH ACTIVE</span>
+          <span style="font-size:11px;color:rgba(255,255,255,.4);margin-left:auto">Autonomous client fires every ~90s — no human trigger</span>
+        </div>
         <div class="svc-grid" id="svcGrid">
           <div class="empty">
             <div class="empty-ico"></div>
@@ -1297,38 +1307,34 @@
     //  Balance 
     async function loadBal() {
       try {
-        const sellers = await fetch(API + '/api/sellers').then(r => r.json());
-        // Top balance pill = MainNode (seller 1)
-        const main = sellers[0];
-        const b = parseFloat(main.balance || 0).toFixed(2);
+        const wallets = await fetch(API + '/api/wallets').then(r => r.json());
+        const orchestrator = wallets.find(w => w.role === 'orchestrator');
+        const b = parseFloat(orchestrator?.balance || 0).toFixed(2);
         document.getElementById('balAmt').innerHTML = b + ' <span class="fb-unit">USDC</span>';
 
-        // Render both seller cards in Settings
         const container = document.getElementById('sellers-container');
         if (container) {
-          container.innerHTML = sellers.map((s, i) => `
-            <div class="set-sec">
-              <div class="set-head" style="display:flex;justify-content:space-between;align-items:center">
-                <span>Seller Wallet ${i + 1} — ${s.name}</span>
-                <span style="font-size:11px;color:rgba(255,255,255,.35)">${s.agents.length} agents</span>
+          const styles = {
+            client:       { border: 'rgba(245,158,11,.45)', bg: 'rgba(245,158,11,.07)', color: '#f59e0b', label: '🤖 CLIENT — SPENDS',         dir: '▼ DEPLETES' },
+            orchestrator: { border: 'rgba(220,20,60,.45)',  bg: 'rgba(220,20,60,.07)',  color: '#dc143c', label: '🎯 ORCHESTRATOR — EARNS+SPENDS', dir: '▲▼ FLOWS THROUGH' },
+            specialist:   { border: 'rgba(16,185,129,.45)', bg: 'rgba(16,185,129,.07)', color: '#10b981', label: '⚡ SPECIALIST — EARNS',        dir: '▲ ACCUMULATES' },
+          };
+          container.innerHTML = wallets.map(w => {
+            const st = styles[w.role] || styles.orchestrator;
+            const addr = w.address || '—';
+            return `
+            <div class="set-sec" style="border:1px solid ${st.border};background:${st.bg};border-radius:12px;margin-bottom:12px;padding:16px">
+              <div class="set-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                <span style="font-weight:600">${w.name}</span>
+                <span style="font-size:10px;font-weight:700;color:${st.color};letter-spacing:.07em">${st.label}</span>
               </div>
-              <div class="set-row">
-                <span class="set-k">Address</span>
-                <span class="set-v" style="font-size:10px;font-family:monospace">${s.address || '—'}</span>
-              </div>
-              <div class="set-row">
-                <span class="set-k">Balance</span>
-                <span class="set-v red">${parseFloat(s.balance).toFixed(4)} USDC</span>
-              </div>
-              <div class="set-row">
-                <span class="set-k">Agents</span>
-                <span class="set-v" style="font-size:11px">${s.agents.join(' · ')}</span>
-              </div>
-              <div class="set-row">
-                <span class="set-k">Asset</span>
-                <span class="set-v red">USDC Circle (Stellar testnet)</span>
-              </div>
-            </div>`).join('');
+              <div style="font-size:28px;font-weight:800;color:${st.color};letter-spacing:-.5px;margin-bottom:4px">${parseFloat(w.balance).toFixed(4)} <span style="font-size:13px;font-weight:500;opacity:.7">USDC</span></div>
+              <div style="font-size:10px;color:rgba(255,255,255,.35);letter-spacing:.06em;margin-bottom:12px">${st.dir}</div>
+              <div class="set-row"><span class="set-k">Address</span><span class="set-v" style="font-size:10px;font-family:monospace">${addr}</span></div>
+              <div class="set-row"><span class="set-k">Role</span><span class="set-v" style="color:rgba(255,255,255,.55);font-size:11px">${w.note}</span></div>
+              <div class="set-row"><span class="set-k">Explorer</span><a href="https://stellar.expert/explorer/testnet/account/${addr}" target="_blank" rel="noopener" style="font-size:11px;color:${st.color};text-decoration:none">stellar.expert ↗</a></div>
+            </div>`;
+          }).join('');
         }
       } catch { document.getElementById('balAmt').innerHTML = 'ERR <span class="fb-unit">USDC</span>'; }
     }
@@ -1364,12 +1370,14 @@
         if (!txs.length) { f.innerHTML = '<div class="empty"><div class="empty-ico"></div><div class="empty-msg">No activity yet \u2014 make a request!</div></div>'; }
         else {
           f.innerHTML = txs.slice().reverse().map(t => {
+            const isAuto = t.query && t.query.startsWith('[AUTO]');
+            const displayQuery = isAuto ? t.query.replace('[AUTO] ', '') : (t.query || 'Request');
             const isRealHash = t.id && !t.id.startsWith('tx_');
             const explorerUrl = `https://stellar.expert/explorer/testnet/tx/${t.id}`;
             return `
       <div class="act-item"><div class="act-row">
-        <div class="act-agents"><div class="badge badge-from">Buyer</div><span style="color:rgba(255,255,255,.4)">&#8594;</span><div class="badge badge-to">${t.agent}</div></div>
-        <div class="act-svc">${t.query ? (t.query.slice(0, 30) + (t.query.length > 30 ? '\u2026' : '')) : 'Request'}</div>
+        <div class="act-agents">${isAuto ? '<div class="badge" style="background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.5);color:#f59e0b">🤖 AUTO</div>' : '<div class="badge badge-from">Buyer</div>'}<span style="color:rgba(255,255,255,.4)">&#8594;</span><div class="badge badge-to">${t.agent}</div></div>
+        <div class="act-svc">${displayQuery.slice(0, 32)}${displayQuery.length > 32 ? '\u2026' : ''}</div>
         <div class="act-amt"><div class="amt-val">${t.amount} ${t.currency || 'USDC'}</div><div class="amt-time">${new Date(t.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div>
         ${isRealHash ? `<a href="${explorerUrl}" target="_blank" rel="noopener" title="View on Stellar Expert" style="color:#00f5a0;font-size:18px;text-decoration:none">&#10138;</a>` : `<span style="color:#00f5a0;font-size:20px">&#10003;</span>`}
       </div></div>`;
@@ -1389,6 +1397,8 @@
         const txs = await fetch(API + '/api/transactions').then(r => r.json());
         if (!txs.length) { w.innerHTML = '<div class="empty"><div class="empty-ico"></div><div class="empty-msg">No transactions yet</div></div>'; return }
         w.innerHTML = txs.slice().reverse().map(t => {
+          const isAuto = t.query && t.query.startsWith('[AUTO]');
+          const displayQuery = isAuto ? t.query.replace('[AUTO] ', '') : (t.query || 'Request');
           const isRealHash = t.id && !t.id.startsWith('tx_');
           const explorerUrl = `https://stellar.expert/explorer/testnet/tx/${t.id}`;
           const hashDisplay = isRealHash
@@ -1397,8 +1407,8 @@
           return `
       <div class="tx-card"><div class="tx-inner">
         <div class="tx-left">
-          <div class="tx-name">${t.agent} <span class="status-pill"> Completed</span></div>
-          <div class="tx-meta"><span>${new Date(t.timestamp).toLocaleString()}</span>${hashDisplay}</div>
+          <div class="tx-name">${t.agent} ${isAuto ? '<span class="status-pill" style="background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.4);color:#f59e0b">🤖 AUTO</span>' : '<span class="status-pill"> Completed</span>'}</div>
+          <div class="tx-meta"><span title="${displayQuery}">${displayQuery.slice(0,36)}${displayQuery.length>36?'…':''}</span>${hashDisplay}</div>
         </div>
         <div class="tx-right"><div class="tx-amt">${t.amount} USDC</div><div class="tx-net">on Stellar</div></div>
       </div></div>`;
@@ -1566,8 +1576,9 @@
     function delay(ms) { return new Promise(r => setTimeout(r, ms)) }
 
     //  Init 
-    loadBal(); loadAgents();
-    setInterval(loadBal, 30000);
+    loadBal(); loadAgents(); loadActivity();
+    setInterval(loadBal, 8000);
+    setInterval(loadActivity, 8000);
 
   </script>
 </body>
